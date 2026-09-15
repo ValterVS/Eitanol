@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: eitanol-backend
+
+server:
+  port: 8080
+
+# Nesta etapa (Etapa 0) a aplicacao nao possui DataSource configurado.
+# O PostgreSQL/PostGIS sobe via Docker Compose apenas para validarmos a
+# infraestrutura; a conexao da aplicacao com o banco entra na Etapa 2,
+# junto com as migrations (Flyway) e o modelo de dominio.

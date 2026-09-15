@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    container_name: eitanol-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-eitanol}
+      POSTGRES_USER: ${POSTGRES_USER:-eitanol}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eitanol}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - eitanol_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eitanol} -d ${POSTGRES_DB:-eitanol}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  eitanol_db_data:
