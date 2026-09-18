@@ -36,7 +36,7 @@ O EiTanol começa como um **monólito modular**: um único backend Spring Boot, 
 
 ## Como executar (fundação atual)
 
-Pré-requisitos: Java 25, Maven, Node.js 20+, Docker e Docker Compose.
+Pré-requisitos: Java 25, Node.js 20+, Docker e Docker Compose. Maven **não** precisa estar instalado globalmente — o backend usa o Maven Wrapper (`mvnw` / `mvnw.cmd`).
 
 ### 1. Subir o banco de dados
 
@@ -50,7 +50,8 @@ docker compose up -d
 
 ```bash
 cd backend
-mvn spring-boot:run
+./mvnw spring-boot:run   # Linux/macOS/Git Bash
+mvnw.cmd spring-boot:run # Windows (cmd/PowerShell)
 ```
 
 Teste o health check:

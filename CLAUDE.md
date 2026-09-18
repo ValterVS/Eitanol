@@ -64,9 +64,11 @@ eitanol/
 # Banco (a partir de infra/)
 docker compose up -d
 
-# Backend (a partir de backend/)
-mvn spring-boot:run
-mvn test
+# Backend (a partir de backend/) - usa Maven Wrapper, nao precisa de Maven instalado
+./mvnw spring-boot:run   # Linux/macOS/Git Bash
+./mvnw test
+mvnw.cmd spring-boot:run # Windows
+mvnw.cmd test
 
 # Frontend (a partir de web/)
 npm install
@@ -83,7 +85,7 @@ Health check do backend: `GET http://localhost:8080/api/v1/health`.
 2. Não alterar decisões arquiteturais registradas em ADRs sem justificativa explícita — se algo parecer errado, explicar o problema, a alternativa e o porquê antes de mudar.
 3. Não implementar múltiplas etapas grandes do roadmap em uma única tarefa. Seguir o roadmap em [`docs/roadmap.md`](docs/roadmap.md) uma etapa por vez.
 4. Este é um projeto de aprendizado: explicar o objetivo, os conceitos envolvidos e as decisões tomadas em cada mudança relevante — não apenas entregar código.
-5. Executar testes após alterações relevantes (`mvn test` no backend; `npm run lint` / `npm run build` no frontend).
+5. Executar testes após alterações relevantes (`./mvnw test` ou `mvnw.cmd test` no backend; `npm run lint` / `npm run build` no frontend).
 6. Atualizar `progress.md` ao concluir uma etapa ou um passo relevante.
 7. Não adicionar dependências novas sem necessidade real — evitar overengineering.
 8. Nunca esconder erros ou ignorar warnings importantes.

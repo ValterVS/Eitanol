@@ -38,6 +38,20 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!--
+            No Spring Boot 4, o suporte de teste para MockMvc (a anotacao
+            @AutoConfigureMockMvc e as auto-configuracoes que sobem um MockMvc
+            fatiado) foi extraido do spring-boot-test-autoconfigure generico
+            para um modulo especifico do stack Servlet/MVC. O
+            spring-boot-starter-test continua trazendo o essencial (JUnit,
+            AssertJ, Mockito, spring-test), mas nao esse modulo especifico.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
