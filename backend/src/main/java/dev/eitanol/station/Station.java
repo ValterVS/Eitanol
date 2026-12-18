@@ -1,49 +1,62 @@
 package dev.eitanol.station;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Representa um posto de combustivel.
  *
- * Nesta etapa (Etapa 1 - Modelagem do dominio), Station guarda apenas os
- * dados essenciais para identificar um posto: id, nome e CNPJ. Endereco
- * completo, latitude/longitude e bandeira ficam para etapas futuras,
- * quando a geolocalizacao (PostGIS) e a integracao com a ANP entrarem em
- * cena - adicionar esses campos agora seria antecipar estrutura que ainda
- * nao usamos.
+ * Station NAO guarda preco: precos sao observacoes historicas separadas
+ * ({@link dev.eitanol.price.PriceObservation}). Ver docs/domain.md.
  *
- * Importante: Station NAO guarda preco. Precos sao representados
- * separadamente por observacoes historicas - ver
- * {@link dev.eitanol.price.PriceObservation} e docs/domain.md para o
- * raciocinio completo por tras dessa separacao.
+ * Campos:
+ * - id: identificador estavel (UUID), nunca reaproveitado.
+ * - cnpj: opcional - nem toda fonte informa. Quando presente, e normalizado
+ *   para 14 digitos (sem mascara). O digito verificador nao e validado nesta
+ *   etapa; a importacao de dados reais (Etapa 02) decide essa regra.
+ * - location: opcional. Sem fonte confiavel de coordenadas, o posto fica sem
+ *   localizacao em vez de recebermos uma coordenada inventada.
+ * - demo: marca dados ficticios de demonstracao. Nunca e true para postos reais.
  *
- * Station e imutavel: nao ha setters, e todos os campos sao preenchidos e
- * validados uma unica vez, no construtor. Nesta fase conceitual (sem
- * banco de dados), nao existe ainda um caso de uso real para "editar" um
- * posto - quando esse caso de uso aparecer (Etapa 2 em diante), ele sera
- * modelado explicitamente (por exemplo, via persistencia JPA), em vez de
- * abrirmos mutabilidade "por via das duvidas".
+ * Imutavel: nenhuma operacao de edicao existe ainda.
  */
 public final class Station {
+
+    private static final Set<String> BRAZILIAN_STATES = Set.of(
+            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
+            "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+    );
 
     private final UUID id;
     private final String name;
     private final String cnpj;
+    private final String addressLine;
+    private final String municipality;
+    private final String state;
+    private final StationLocation location;
+    private final boolean demo;
 
-    public Station(UUID id, String name, String cnpj) {
+    public Station(
+            UUID id,
+            String name,
+            String cnpj,
+            String addressLine,
+            String municipality,
+            String state,
+            StationLocation location,
+            boolean demo
+    ) {
         if (id == null) {
             throw new IllegalArgumentException("id não pode ser nulo");
         }
         this.id = id;
-        this.name = requireNonBlank(name, "name não pode ser nulo ou vazio");
-        // Validacao de CNPJ propositalmente simples nesta etapa: apenas
-        // garante que o valor existe e nao e so espaco em branco. Regras
-        // mais rigorosas (14 digitos, digito verificador, com ou sem
-        // mascara) ficam para quando houver um caso de uso real que
-        // precise delas (por exemplo, cadastro de posto parceiro) - criar
-        // esse Value Object agora seria resolver um problema que ainda
-        // nao temos.
-        this.cnpj = requireNonBlank(cnpj, "cnpj não pode ser nulo ou vazio");
+        this.name = requireNonBlank(name, "name não pode ser nulo ou vazio").strip();
+        this.cnpj = normalizeCnpj(cnpj);
+        this.addressLine = addressLine == null || addressLine.isBlank() ? null : addressLine.strip();
+        this.municipality = requireNonBlank(municipality, "municipality não pode ser nulo ou vazio").strip();
+        this.state = normalizeState(state);
+        this.location = location;
+        this.demo = demo;
     }
 
     private static String requireNonBlank(String value, String message) {
@@ -51,6 +64,25 @@ public final class Station {
             throw new IllegalArgumentException(message);
         }
         return value;
+    }
+
+    private static String normalizeCnpj(String cnpj) {
+        if (cnpj == null || cnpj.isBlank()) {
+            return null;
+        }
+        String digits = cnpj.replaceAll("[.\\-/\\s]", "");
+        if (!digits.matches("\\d{14}")) {
+            throw new IllegalArgumentException("cnpj deve conter 14 dígitos");
+        }
+        return digits;
+    }
+
+    private static String normalizeState(String state) {
+        String uf = requireNonBlank(state, "state não pode ser nulo ou vazio").strip().toUpperCase();
+        if (!BRAZILIAN_STATES.contains(uf)) {
+            throw new IllegalArgumentException("state deve ser uma UF brasileira válida");
+        }
+        return uf;
     }
 
     public UUID getId() {
@@ -61,12 +93,35 @@ public final class Station {
         return name;
     }
 
+    /** CNPJ com 14 dígitos, ou null quando desconhecido. */
     public String getCnpj() {
         return cnpj;
     }
 
+    public String getAddressLine() {
+        return addressLine;
+    }
+
+    public String getMunicipality() {
+        return municipality;
+    }
+
+    public String getState() {
+        return state;
+    }
+
+    /** Localização, ou null quando não há coordenada conhecida. */
+    public StationLocation getLocation() {
+        return location;
+    }
+
+    public boolean isDemo() {
+        return demo;
+    }
+
     @Override
     public String toString() {
-        return "Station{id=%s, name='%s', cnpj='%s'}".formatted(id, name, cnpj);
+        return "Station{id=%s, name='%s', municipality='%s', state=%s, demo=%s}"
+                .formatted(id, name, municipality, state, demo);
     }
 }
