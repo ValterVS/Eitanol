@@ -94,6 +94,24 @@ test.describe("núcleo funcional", () => {
     await expect(page.getByRole("button", { name: "Ampliar para 10 km" })).toBeVisible();
   });
 
+  test("ambiente de demonstração é identificado mesmo sem postos", async ({ page }) => {
+    await mockBackend(page, { nearby: "empty", demoEnvironment: true });
+    await page.goto("/");
+    await expect(page.getByTestId("status")).toHaveText(/Nenhum posto/);
+    await expect(page.getByTestId("demo-notice")).toBeVisible();
+  });
+
+  test("detalhes abertos escondem os filtros e a volta os restaura", async ({ page }) => {
+    await mockBackend(page);
+    await page.goto("/");
+    await pin(page, STATIONS[0].id).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Teste Posto Norte" })).toBeVisible();
+    await expect(page.getByLabel("Raio da busca")).toHaveCount(0);
+    await expect(page.getByTestId("status")).toHaveCount(0);
+    await page.getByRole("button", { name: "Voltar à lista" }).click();
+    await expect(page.getByTestId("status")).toHaveText(/4 postos/);
+  });
+
   test("erro da API mostra alerta e permite tentar de novo", async ({ page, isMobile }) => {
     await mockBackend(page, { nearby: "error" });
     await page.goto("/");
@@ -194,11 +212,14 @@ test.describe("mobile", () => {
     await page.goto("/");
     const sheet = page.getByRole("complementary", { name: "Resultados" });
     await expect(sheet).toHaveAttribute("data-sheet", "peek");
-    // No resumo, o seletor de combustivel continua acessivel.
+    // No resumo: combustivel e o primeiro posto inteiro; raio e ordem so com o painel aberto.
     await expect(page.getByRole("button", { name: "Gasolina", exact: true })).toBeInViewport();
+    await expect(row(page, "Teste Posto Norte")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Raio da busca")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Mostrar lista" }).click();
     await expect(sheet).toHaveAttribute("data-sheet", "full");
+    await expect(page.getByLabel("Raio da busca")).toBeVisible();
     await page.getByRole("button", { name: "Mostrar mapa" }).click();
     await expect(sheet).toHaveAttribute("data-sheet", "peek");
 
@@ -207,5 +228,25 @@ test.describe("mobile", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Teste Posto Sul" })).toBeVisible();
     // O marcador selecionado continua visivel acima do painel.
     await expect(pin(page, STATIONS[1].id)).toBeInViewport();
+  });
+});
+
+test.describe("mobile: avisos", () => {
+  test("painel aberto não encobre o aviso de localização", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "somente mobile");
+    await stubGeolocation(page, "unavailable");
+    await mockBackend(page, { demoEnvironment: true });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Usar minha localização" }).click();
+    const message = page.getByTestId("geo-message");
+    await expect(message).toBeVisible();
+    await page.getByRole("button", { name: "Mostrar lista" }).click();
+    const sheet = page.getByRole("complementary", { name: "Resultados" });
+    await expect(sheet).toHaveAttribute("data-sheet", "full");
+    await page.waitForTimeout(300); // transicao de altura do painel
+    const messageBox = await message.boundingBox();
+    const sheetBox = await sheet.boundingBox();
+    expect(messageBox!.y + messageBox!.height).toBeLessThanOrEqual(sheetBox!.y);
+    await expect(page.getByTestId("demo-notice")).toBeInViewport();
   });
 });

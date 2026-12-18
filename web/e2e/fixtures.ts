@@ -74,6 +74,8 @@ export interface ApiLog {
 export interface MockOptions {
   nearby?: "ok" | "empty" | "error";
   mapStyle?: "ok" | "fail";
+  /** Simula o backend rodando no perfil demo. */
+  demoEnvironment?: boolean;
 }
 
 const BLANK_STYLE = {
@@ -121,6 +123,7 @@ export async function mockBackend(page: Page, options: MockOptions = {}): Promis
         distanceKind: "STRAIGHT_LINE",
         staleAfter: "PT168H",
         containsDemoData: false,
+        demoEnvironment: options.demoEnvironment ?? false,
         stations: stations.map((s) => ({
           id: s.id,
           name: s.name,
