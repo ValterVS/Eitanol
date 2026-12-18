@@ -137,3 +137,12 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* No mobile/tablet o mapa ocupa a tela inteira atras do painel inferior:
+   atribuicao dos provedores e zoom ficam acima do painel recolhido. */
+@media (max-width: 1023.98px) {
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-bottom-left {
+    bottom: var(--sheet-peek);
+  }
+}
