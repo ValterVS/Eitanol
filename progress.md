@@ -2,9 +2,18 @@
 
 ## Estado atual
 
-**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), aprovada com ressalvas e publicada no PR #1 (rascunho). Ajustes da revisão visual aplicados; aguardando a aprovação visual final. Não iniciar a Etapa 02 antes disso.
+**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), aprovada com ressalvas e publicada no PR #1 (rascunho). Ajustes da revisão visual aplicados; identidade visual em reformulação (Etapa 01.2). Não iniciar a Etapa 02 antes disso.
 
 O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)); as antigas etapas 0–7 foram consolidadas na Etapa 01.
+
+## Etapa 01.2 — reformulação da identidade visual (em avaliação)
+
+A direção "Road Utility" foi rejeitada pelo responsável (textual, sem personalidade, sem ligação com combustíveis). Três propostas foram prototipadas em um ambiente separado, sem alterar o app nem o backend:
+
+- A — Automotive Utility, B — Smart Mobility, C — Fuel Intelligence; cada uma com logotipo, paleta clara e escura (inclusive do mapa), tipografia, iconografia, marcadores, lista e detalhes próprios, em mobile e desktop.
+- Página comparativa em `/prototipos`; documento e recomendação (A) em [`docs/design/etapa-01-2-propostas.md`](docs/design/etapa-01-2-propostas.md); 24 capturas reais + comparativo + marcas em [`docs/design/prototypes/`](docs/design/prototypes/).
+- Testes: Playwright 39 (8 novos para os protótipos), lint, typecheck, Vitest 17 e build. Backend não alterado.
+- **Aguardando a escolha da direção visual.** Não aplicar nenhuma proposta ao app nem iniciar a Etapa 02 antes disso.
 
 ## Etapa 01 — o que foi entregue
 

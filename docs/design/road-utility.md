@@ -1,5 +1,7 @@
 # Direção visual — Road Utility
 
+> **Direção rejeitada na Etapa 01.2.** Continua aplicada ao app até que uma das novas propostas ([`etapa-01-2-propostas.md`](etapa-01-2-propostas.md)) seja escolhida e implementada.
+
 Referência curta para qualquer tela do EiTanol. Inspiração: sinalização viária e painéis de preço de posto — alto contraste, informação plana, números grandes. A interface é uma ferramenta, não uma vitrine.
 
 > A skill `frontend-design` não estava disponível no ambiente da Etapa 01; estes princípios foram aplicados diretamente.
