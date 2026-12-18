@@ -1,11 +1,33 @@
 spring:
   application:
     name: eitanol-backend
+  datasource:
+    # Padroes alinhados com infra/docker-compose.yml (desenvolvimento local).
+    # Em qualquer outro ambiente, defina as variaveis EITANOL_DB_*.
+    url: ${EITANOL_DB_URL:jdbc:postgresql://localhost:5433/eitanol}
+    username: ${EITANOL_DB_USER:eitanol}
+    password: ${EITANOL_DB_PASSWORD:eitanol}
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
   port: 8080
+  # Sem stack traces nem mensagens internas nas respostas de erro.
+  error:
+    include-stacktrace: never
+    include-message: never
 
-# Nesta etapa (Etapa 0) a aplicacao nao possui DataSource configurado.
-# O PostgreSQL/PostGIS sobe via Docker Compose apenas para validarmos a
-# infraestrutura; a conexao da aplicacao com o banco entra na Etapa 2,
-# junto com as migrations (Flyway) e o modelo de dominio.
+eitanol:
+  prices:
+    # Uma observacao mais antiga que isto e marcada como desatualizada
+    # (stale). 7 dias acompanha a periodicidade semanal do levantamento da ANP.
+    stale-after: P7D
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
