@@ -225,7 +225,9 @@ export function StationMap(props: StationMapProps) {
       el.dataset.stale = String(!!price?.stale);
       el.dataset.selected = String(station.id === selectedId);
       el.dataset.highlight = String(station.id === highlightedId);
-      el.style.zIndex = station.id === selectedId ? "3" : station.id === highlightedId ? "2" : "1";
+      // Ordem de empilhamento: selecionado > destacado > com preco > sem preco,
+      // para que um pino sem preco nunca encubra um preco.
+      el.style.zIndex = station.id === selectedId ? "4" : station.id === highlightedId ? "3" : price ? "2" : "1";
       el.setAttribute(
         "aria-label",
         `${station.name}: ${

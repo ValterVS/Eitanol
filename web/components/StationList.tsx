@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { FuelType, NearbyStation } from "@/lib/api/types";
+import { ClockIcon } from "./Icons";
 import { formatAge, formatDistance, formatPrice, FUEL_LABELS, SOURCE_LABELS, UNIT_LABELS } from "@/lib/format";
 
 export function StationList(props: {
@@ -38,7 +39,9 @@ export function StationList(props: {
               onFocus={() => props.onHighlight(station.id)}
               onBlur={() => props.onHighlight(null)}
               className={`grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-l-4 py-3 pr-4 pl-3 text-left ${
-                selected ? "border-signal bg-surface" : "border-transparent hover:bg-surface"
+                selected
+                  ? "border-signal bg-surface shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
+                  : "border-transparent hover:bg-surface"
               }`}
             >
               <span className="min-w-0">
@@ -50,15 +53,25 @@ export function StationList(props: {
               <span className="text-right">
                 {price ? (
                   <>
-                    <span className={`block text-[20px] leading-6 font-bold tabular-nums ${price.stale ? "text-stale" : ""}`}>
+                    <span
+                      className={`flex items-center justify-end gap-1 text-[20px] leading-6 font-bold tabular-nums ${
+                        price.stale ? "text-stale" : ""
+                      }`}
+                    >
+                      {price.stale && <ClockIcon width={16} height={16} strokeLinecap="round" />}
                       {formatPrice(price.price)}
                     </span>
                     <span className="block text-[12px] text-ink-3">R$ {UNIT_LABELS[price.unit]}</span>
                   </>
                 ) : (
-                  <span className="block max-w-24 text-[13px] leading-5 text-ink-3">
-                    Sem preço de {FUEL_LABELS[props.fuel]}
-                  </span>
+                  <>
+                    <span className="block text-[20px] leading-6 font-bold text-ink-3" aria-hidden="true">
+                      —
+                    </span>
+                    <span className="block max-w-24 text-[12px] leading-4 text-ink-3">
+                      Sem preço de {FUEL_LABELS[props.fuel]}
+                    </span>
+                  </>
                 )}
               </span>
               <span className="col-span-2 flex flex-wrap gap-x-3 text-[13px] text-ink-2">
