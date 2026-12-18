@@ -36,8 +36,15 @@ export interface StationMapProps {
   fitSeq: number;
   /** true quando stations corresponde a busca atual (nao a anterior, ainda em exibicao). */
   resultsFresh: boolean;
+  /** Muda quando o posto selecionado deve ser trazido para a area visivel. */
+  revealKey: string;
   reducedMotion: boolean;
-  getPadding: () => MapPadding;
+  /**
+   * Area util do mapa. "browse": estado de navegacao (painel recolhido),
+   * usado para enquadrar a busca. "current": painel como esta agora, usado
+   * para revelar o posto selecionado.
+   */
+  getPadding: (mode: "browse" | "current") => MapPadding;
   onSelect: (id: string) => void;
   onUserMoved: (center: { latitude: number; longitude: number }) => void;
   onUnavailable: (reason: string) => void;
@@ -68,6 +75,8 @@ export function StationMap(props: StationMapProps) {
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const readyRef = useRef(false);
   const fitPendingRef = useRef(true);
+  // true depois que o usuario move o mapa; volta a false a cada nova busca.
+  const userMovedRef = useRef(false);
   const propsRef = useRef(props);
   useEffect(() => {
     propsRef.current = props;
@@ -143,8 +152,18 @@ export function StationMap(props: StationMapProps) {
         fitArea(false);
         fitResults();
       });
+      // Se o tamanho do mapa muda (layout inicial ainda se acomodando, rotacao
+      // do celular, janela redimensionada) e o usuario ainda nao mexeu no mapa,
+      // reenquadramos a busca atual.
+      map.on("resize", () => {
+        if (userMovedRef.current || !readyRef.current) return;
+        fitPendingRef.current = true;
+        fitArea(false);
+        fitResults();
+      });
       map.on("moveend", (event) => {
         if (!("originalEvent" in event) || !event.originalEvent) return;
+        userMovedRef.current = true;
         const c = map.getCenter();
         propsRef.current.onUserMoved({ latitude: c.lat, longitude: c.lng });
       });
@@ -243,7 +262,7 @@ export function StationMap(props: StationMapProps) {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
     const { center, radiusMeters, getPadding, reducedMotion } = propsRef.current;
-    const padding = getPadding();
+    const padding = getPadding("browse");
     const canvas = map.getCanvas();
     const visible = Math.min(
       canvas.clientWidth - padding.left - padding.right,
@@ -267,20 +286,23 @@ export function StationMap(props: StationMapProps) {
     const lib = libRef.current;
     const { stations, resultsFresh, getPadding, reducedMotion } = propsRef.current;
     if (!map || !lib || !readyRef.current || !fitPendingRef.current || !resultsFresh) return;
-    fitPendingRef.current = false;
-    if (stations.length === 0) return;
+    if (stations.length === 0) {
+      fitPendingRef.current = false;
+      return;
+    }
     const bounds = new lib.LngLatBounds();
     stations.forEach((s) => bounds.extend([s.location.longitude, s.location.latitude]));
-    const padding = getPadding();
+    const base = getPadding("browse");
+    // Espaco extra no topo para a altura dos pinos.
+    const padding = { ...base, top: base.top + 40, left: base.left + 24, right: base.right + 24 };
     // jumpTo/easeTo com padding deixam esse padding gravado no mapa, e o
     // fitBounds o SOMA ao seu proprio. Zeramos antes para nao contar duas vezes.
     map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    // Espaco extra no topo para a altura dos pinos.
-    map.fitBounds(bounds, {
-      padding: { ...padding, top: padding.top + 40, left: padding.left + 24, right: padding.right + 24 },
-      maxZoom: 15,
-      duration: reducedMotion ? 0 : 450,
-    });
+    // Se ainda nao cabe (mapa sem tamanho final), fica pendente: o evento
+    // "resize" tenta de novo.
+    if (!map.cameraForBounds(bounds, { padding, maxZoom: 15 })) return;
+    fitPendingRef.current = false;
+    map.fitBounds(bounds, { padding, maxZoom: 15, duration: reducedMotion ? 0 : 450 });
   }
 
   const { stations, selectedId, highlightedId, userLocation, fitSeq, center, radiusMeters, resultsFresh } = props;
@@ -290,6 +312,7 @@ export function StationMap(props: StationMapProps) {
   useEffect(syncRadius, [center.latitude, center.longitude, radiusMeters]);
   useEffect(() => {
     fitPendingRef.current = true;
+    userMovedRef.current = false;
     fitArea(true);
   }, [fitSeq]);
   useEffect(fitResults, [stations, resultsFresh, fitSeq]);
@@ -301,7 +324,7 @@ export function StationMap(props: StationMapProps) {
     const station = propsRef.current.stations.find((s) => s.id === selectedId);
     if (!station) return;
     const { getPadding, reducedMotion } = propsRef.current;
-    const padding = getPadding();
+    const padding = getPadding("current");
     const point = map.project([station.location.longitude, station.location.latitude]);
     const canvas = map.getCanvas();
     const inside =
@@ -313,7 +336,7 @@ export function StationMap(props: StationMapProps) {
     const options = { center: [station.location.longitude, station.location.latitude] as [number, number], padding };
     if (reducedMotion) map.jumpTo(options);
     else map.easeTo({ ...options, duration: 350 });
-  }, [selectedId]);
+  }, [props.revealKey, selectedId]);
 
   return (
     <div

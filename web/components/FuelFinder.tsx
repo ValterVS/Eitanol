@@ -115,7 +115,8 @@ export function FuelFinder() {
     (id: string) => {
       setSelectedId(id);
       setView("details");
-      if (!isDesktop) setSheet((current) => (current === "peek" ? "half" : current));
+      // No mobile, metade da tela: detalhes no painel e o posto visivel no mapa.
+      if (!isDesktop) setSheet("half");
     },
     [isDesktop],
   );
@@ -133,17 +134,28 @@ export function FuelFinder() {
     return () => window.removeEventListener("keydown", onKey);
   }, [view, areaDialogOpen, backToList]);
 
-  const getPadding = useCallback((): MapPadding => {
+  // Altura-alvo do painel, em px. Nao medimos o DOM: durante a transicao de
+  // altura (220 ms) a medida ainda seria a do estado anterior.
+  const sheetPx = useCallback((state: Sheet) => {
+    const h = window.innerHeight;
+    if (state === "peek") return 212;
+    if (state === "half") return h * 0.52;
+    return h - 76;
+  }, []);
+
+  const getPadding = useCallback(
+    (mode: "browse" | "current"): MapPadding => {
     if (isDesktop) return { top: 48, bottom: 48, left: 48, right: 48 };
     const header = headerRef.current?.getBoundingClientRect();
-    const panel = panelRef.current?.getBoundingClientRect();
     return {
       top: (header?.bottom ?? 0) + 16,
-      bottom: panel ? window.innerHeight - panel.top + 16 : 16,
+      bottom: (mode === "browse" ? sheetPx("peek") : dragHeight ?? sheetPx(sheet)) + 16,
       left: 24,
       right: 24,
     };
-  }, [isDesktop]);
+    },
+    [isDesktop, sheet, dragHeight, sheetPx],
+  );
 
   const onMapUnavailable = useCallback(() => {
     setMapUnavailable(true);
@@ -177,11 +189,7 @@ export function FuelFinder() {
       return;
     }
     const h = dragHeight ?? d.startHeight;
-    const targets: [Sheet, number][] = [
-      ["peek", 196],
-      ["half", window.innerHeight * 0.52],
-      ["full", window.innerHeight - 76],
-    ];
+    const targets: [Sheet, number][] = (["peek", "half", "full"] as Sheet[]).map((s) => [s, sheetPx(s)]);
     targets.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h));
     setSheet(targets[0][0]);
     setDragHeight(null);
@@ -254,11 +262,11 @@ export function FuelFinder() {
           {!isDesktop && !mapUnavailable && (
             <button
               type="button"
-              onClick={() => setSheet((s) => (s === "full" ? "peek" : "full"))}
-              aria-label={sheet === "full" ? "Mostrar mapa" : "Mostrar lista"}
+              onClick={() => setSheet((s) => (s === "peek" ? "full" : "peek"))}
+              aria-label={sheet === "peek" ? "Mostrar lista" : "Mostrar mapa"}
               className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface shadow-[0_1px_3px_rgb(24_26_23/0.18)] hover:border-ink"
             >
-              {sheet === "full" ? <MapIcon /> : <ListIcon />}
+              {sheet === "peek" ? <ListIcon /> : <MapIcon />}
             </button>
           )}
         </div>
@@ -308,6 +316,7 @@ export function FuelFinder() {
             radiusMeters={radiusMeters}
             userLocation={userLocation}
             fitSeq={fitSeq}
+            revealKey={isDesktop ? selectedId ?? "" : `${selectedId}:${sheet}`}
             resultsFresh={nearby.status === "success"}
             reducedMotion={reducedMotion}
             getPadding={getPadding}
