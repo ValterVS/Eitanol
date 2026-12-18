@@ -2,50 +2,67 @@
 
 ## Estado atual
 
-Etapa 0 (Fundação) concluída e validada pelo desenvolvedor. Etapa 1 (Modelagem do domínio) implementada: `Station`, `FuelType`, `PriceSource`, `PriceConfidence` e `PriceObservation` como Java puro, sem persistência.
+**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), com commits locais. Aguardando validação do responsável e autorização para push. Não iniciar a Etapa 02 antes disso.
 
-## Última etapa concluída
+O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)); as antigas etapas 0–7 foram consolidadas na Etapa 01.
 
-**Etapa 1 — Modelagem do domínio** (18/09/2026)
+## Etapa 01 — o que foi entregue
 
-- `dev.eitanol.station.Station`: classe imutável (`id` UUID, `name`, `cnpj`), validação no construtor, sem Lombok, sem setters.
-- `dev.eitanol.price.FuelType`, `PriceSource`, `PriceConfidence`: enums simples.
-- `dev.eitanol.price.PriceObservation`: classe imutável central da etapa — representa uma observação histórica de preço (posto + combustível + preço + fonte + momento observado + momento recebido + confiança). Preserva histórico: nenhuma observação é sobrescrita.
-- Testes unitários JUnit puros (sem subir Spring): `StationTest` (5 testes) e `PriceObservationTest` (8 testes), cobrindo criação válida e cada invariante rejeitada.
-- `docs/domain.md` criado, explicando os conceitos e por que `Station` não guarda preço diretamente.
-- Nenhuma alteração em frontend, Docker Compose, infraestrutura, configuração do PostgreSQL, health endpoint, arquitetura geral ou ADRs.
-- Nenhuma dependência nova adicionada (o código de domínio usa só `java.util`, `java.math`, `java.time`; os testes usam o JUnit já presente via `spring-boot-starter-test`).
+**Auditoria inicial**
+- Base anterior reaproveitada: estrutura do monorepo, Maven Wrapper, health check, domínio da antiga Etapa 1 (evoluído, não descartado), ADRs 001–004.
+- Encontrado e corrigido: o contêiner `eitanol-db` estava em loop de reinício. Imagens PostgreSQL 18+ exigem o volume em `/var/lib/postgresql`; o Compose montava `/var/lib/postgresql/data`. Porta do host mudou para **5433** (havia um PostgreSQL nativo na 5432 nesta máquina) e passou a escutar só em `127.0.0.1`.
 
-**Etapa 0 — Fundação** (15/09 a 18/09/2026) — concluída e validada:
-- Estrutura do monorepo, backend Spring Boot (Java 25, Spring Boot 4.1.1) com health check, frontend Next.js, Docker Compose (PostgreSQL 18 + PostGIS), documentação inicial e ADRs 001–004.
-- Maven Wrapper adicionado; corrigidos o import de `AutoConfigureMockMvc` (movido para `org.springframework.boot.webmvc.test.autoconfigure` no Boot 4) e a dependência faltante `spring-boot-webmvc-test`; corrigido `eslint.config.mjs` (Flat Config nativo do `eslint-config-next`, sem `FlatCompat`).
-- Validado pelo desenvolvedor: Java 25, Maven Wrapper, backend, testes, frontend, ESLint, Docker, PostgreSQL + PostGIS, Git/GitHub (branch `main`) — tudo funcionando.
+**Domínio e banco**
+- `Station` ganhou endereço, município, UF validada, CNPJ opcional (14 dígitos) e localização opcional (`StationLocation` + `CoordinateQuality`: VERIFIED, REPORTED, ESTIMATED), além da marca `demo`.
+- `PriceObservation` ganhou `unit` (`PriceUnit`: litro ou m³, coerente com o combustível) e rejeita mais de 3 casas decimais.
+- Migration `V1`: PostGIS, `stations` com `geography(Point, 4326)` + índice GiST, `price_observations` com constraints (preço > 0, unidade × combustível, recebido ≥ observado, enums) e trigger que impede `UPDATE` (histórico nunca sobrescrito).
+- Persistência com `JdbcClient` e SQL explícito em vez de JPA — [ADR-005](docs/decisions/ADR-005-persistence-jdbc-flyway.md).
 
-## Em andamento
+**API** ([`docs/api.md`](docs/api.md), OpenAPI em `/v3/api-docs`)
+- `GET /api/v1/stations/nearby` (raio, combustível, ordenação por distância ou menor preço, limite), `GET /api/v1/stations/{id}`, `GET /api/v1/stations/{id}/prices`.
+- Distância sempre "em linha reta" (`distanceKind: STRAIGHT_LINE`). Preço desatualizado (`stale`) após 7 dias (configurável). Ordenação por preço: recentes → desatualizados → sem preço.
+- Erros em Problem Details (RFC 9457) com `code` estável.
+- Perfil `demo` carrega 14 postos **fictícios** (`DemoDataset`), sem CNPJ, `demo = true`. Sem o perfil, nenhum dado é carregado; com `prod`, o carregador recusa iniciar. Perfil `prod` desliga o Swagger.
 
-Nada em andamento — aguardando o desenvolvedor rodar `./mvnw test` para confirmar os testes da Etapa 1 e revisar a modelagem antes de decidirmos avançar para a Etapa 2.
+**Web**
+- Direção visual registrada antes da implementação: [`docs/design/road-utility.md`](docs/design/road-utility.md).
+- Tela única funcional, sem login. Mobile: mapa em tela cheia + painel inferior (resumo/metade/quase cheio, arrastável). Desktop (≥ 1024 px): cabeçalho, coluna lateral de 400 px e mapa.
+- MapLibre GL JS 6 com estilo gratuito do OpenFreeMap; pinos com preço (desatualizado = tracejado, sem preço = "—"); círculo do raio; "Buscar nesta área" após mover o mapa; enquadramento automático dos resultados.
+- Seleção sincronizada lista ↔ marcador ↔ detalhes (detalhes com preços por combustível, fonte, idade, confiança e histórico).
+- Geolocalização: pedido contextual, concedida/recusada/indisponível/timeout/imprecisa/HTTP tratados; sem novo pedido após recusa; posição só em memória. Seleção manual de área (capitais).
+- Mapa indisponível (sem WebGL ou estilo inacessível) → lista continua funcionando.
+- Acessibilidade: foco visível, rótulos, navegação por teclado (Esc fecha detalhes), alvos ≥ 44 px, `prefers-reduced-motion`.
 
-## Próxima etapa
+**Testes e CI**
+- Backend: 45 testes (domínio puro + integração com PostgreSQL 18/PostGIS reais via Testcontainers: migrations, constraints, append-only, consultas espaciais, raio, filtros, ordenações, preços desatualizados, erros, OpenAPI, isolamento dos dados demo).
+- Web: 17 testes Vitest; 26 cenários Playwright (desktop 1366×768 e mobile 390×844), estáveis em 5 repetições paralelas.
+- GitHub Actions em `.github/workflows/ci.yml` (backend `./mvnw verify`; web lint, typecheck, Vitest, build, Playwright).
 
-**Etapa 2 — Banco**: migrations (Flyway), PostGIS, constraints, índices e o relacionamento entre as entidades — é quando `Station` e `PriceObservation` ganham persistência real (provável introdução de `@Entity` e `@Table`, ainda não implementado). Não iniciada.
+**Revisão visual**: capturas reais (backend demo + PostGIS + tiles reais) em 360×800, 390×844, 430×932, 768×1024, 1366×768 e 1920×1080 em [`docs/design/screenshots/`](docs/design/screenshots/). Problemas encontrados e corrigidos na revisão: posição dos pinos (CSS sobrescrevia o `position` do MapLibre), zoom inicial (tiles de 512 px), enquadramento em celulares (padding duplicado do MapLibre; altura do painel medida durante a transição), atribuição do mapa escondida pelo painel, rótulo de área truncado, linha de status quebrando.
 
 ## Decisões relevantes
 
-- Java 25 + Spring Boot 4.1.x como base do backend ([ADR-001](docs/decisions/ADR-001-java-spring.md)).
-- PostgreSQL 18 + PostGIS como banco ([ADR-002](docs/decisions/ADR-002-postgresql-postgis.md)).
-- Monólito modular, sem microsserviços ([ADR-003](docs/decisions/ADR-003-modular-monolith.md)).
-- Suporte a múltiplas fontes de preço desde já — `PriceSource` e `PriceObservation` já existem em Java puro ([ADR-004](docs/decisions/ADR-004-multiple-price-providers.md)).
-- Domínio modelado com classes tradicionais (não records): o objetivo desta fase é aprendizado, com construtor, getters e regras totalmente visíveis — sem a sintaxe compacta de records nem Lombok. Ver `docs/domain.md` e a explicação didática na resposta da Etapa 1.
-- `FuelType`, `PriceSource`, `PriceConfidence` e `PriceObservation` ficaram todos em `dev.eitanol.price` (sem um pacote `fuel` separado) — simplificação deliberada desta etapa; um pacote dedicado pode surgir depois se `fuel` ganhar responsabilidade própria.
-- Maven Wrapper adicionado ao backend, permitindo rodar sem Maven instalado globalmente.
+- Java 25 + Spring Boot 4.1 ([ADR-001](docs/decisions/ADR-001-java-spring.md)); PostgreSQL 18 + PostGIS ([ADR-002](docs/decisions/ADR-002-postgresql-postgis.md)); monólito modular ([ADR-003](docs/decisions/ADR-003-modular-monolith.md)); múltiplas fontes de preço ([ADR-004](docs/decisions/ADR-004-multiple-price-providers.md)); JdbcClient + Flyway em vez de JPA ([ADR-005](docs/decisions/ADR-005-persistence-jdbc-flyway.md)).
+- Domínio continua em classes tradicionais (não records); DTOs da API são records.
+- O Next.js repassa `/api/v1/*` ao backend (`EITANOL_API_URL`): sem CORS, e futuros apps móveis usam a mesma API diretamente.
+- Fonte DM Sans servida pelo próprio app (`next/font`), sem requisições do navegador ao Google.
+- Worker do MapLibre 6 copiado para `public/vendor/` no `predev`/`prebuild` (o pacote é só ESM e o bundler não leva o worker junto).
 
-## Problemas conhecidos
+## Limitações e pendências conhecidas
 
-Nenhum no momento. A Etapa 0 foi totalmente validada pelo desenvolvedor. A Etapa 1 foi implementada e revisada (compilação das classes de domínio verificada), mas a execução de `./mvnw test` para os novos testes ainda precisa ser confirmada pelo desenvolvedor (o ambiente de execução usado para editar os arquivos não tem acesso de rede ao Maven Central, então não foi possível rodar o build completo de ponta a ponta).
+- **Sem dados reais**: só o conjunto de demonstração. Etapa 02.
+- **GitHub Actions não executado**: o workflow foi escrito, mas só roda após push. Validar na primeira execução.
+- Playwright usa API e tiles interceptados (dados de teste); a integração real backend + PostGIS é coberta pelos testes do backend e pela revisão visual manual com o app real, não por um e2e automatizado de pilha completa.
+- Testado apenas em Chromium (Playwright). Safari/iOS e Firefox não foram verificados — atenção a `dvh`, safe areas e geolocalização no iOS.
+- Pinos de postos muito próximos podem se sobrepor em zoom baixo (sem clustering); o selecionado fica por cima.
+- OpenFreeMap é infraestrutura comunitária gratuita; avaliar alternativa/hospedagem própria antes do lançamento (Etapa 05).
+- O volume antigo `infra_eitanol_db_data` (montagem incorreta, dados de teste da Etapa 0) foi preservado e não é mais usado; pode ser removido com `docker volume rm infra_eitanol_db_data` se não houver nada a recuperar.
+- No terminal Windows, acentos nos logs do backend aparecem com codificação errada (apenas exibição do console).
 
 ## Como continuar em outro computador ou sessão
 
-1. Clonar/abrir o repositório na pasta `eitanol/`.
-2. Ler `CLAUDE.md`, este `progress.md` e `docs/domain.md`.
-3. Rodar `./mvnw test` (ou `mvnw.cmd test`) em `backend/` e confirmar `BUILD SUCCESS` com os testes da Etapa 0 e da Etapa 1 passando.
-4. Se tudo estiver validado, a próxima etapa é a Etapa 2 (banco: migrations, PostGIS, constraints) — não avançar direto para ANP, preços, mapa ou autenticação.
+1. Ler `CLAUDE.md`, este arquivo e `docs/roadmap.md`.
+2. `cd infra && docker compose up -d`; `cd backend && ./mvnw verify` (requer Docker).
+3. `cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e`.
+4. Rodar o app com o perfil `demo` (ver README) e conferir a interface.
+5. Próximo passo, após aprovação: **Etapa 02 — ingestão de dados reais (ANP)**.

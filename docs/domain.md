@@ -1,37 +1,45 @@
 # Domínio — EiTanol
 
-Este documento descreve os conceitos centrais do domínio, modelados na **Etapa 1** como Java puro (sem `@Entity`, sem banco — isso entra na Etapa 2). Código em `backend/src/main/java/dev/eitanol/`.
+Conceitos centrais do domínio, em Java puro (sem anotações de persistência). Código em `backend/src/main/java/dev/eitanol/`. A persistência é feita pelos repositórios com SQL explícito ([ADR-005](decisions/ADR-005-persistence-jdbc-flyway.md)); o schema está em `backend/src/main/resources/db/migration`.
 
 ## Station (`dev.eitanol.station`)
 
-Representa um posto de combustível. Nesta etapa guarda só `id` (UUID), `name` e `cnpj` — endereço, coordenadas e bandeira ficam para quando a geolocalização (PostGIS) e a integração com a ANP entrarem em cena.
+Um posto de combustível. Campos: `id` (UUID estável), `name`, `cnpj` (opcional, normalizado para 14 dígitos), `addressLine` (opcional), `municipality`, `state` (UF validada), `location` (opcional) e `demo`.
 
-**Station não guarda preço.** Essa é a decisão mais importante desta etapa — ver seção "Por que Station não contém o preço atual" abaixo.
+**Station não guarda preço** — ver "Por que Station não contém o preço atual".
 
-## FuelType (`dev.eitanol.price`)
+## StationLocation e CoordinateQuality (`dev.eitanol.station`)
 
-Enum com os combustíveis suportados: `GASOLINE_REGULAR`, `GASOLINE_ADDITIVATED`, `ETHANOL`, `DIESEL`, `DIESEL_S10`, `CNG`. São identificadores internos do domínio — `CNG` poderá ser exibido como "GNV" na interface futuramente, mas essa tradução é responsabilidade da camada de apresentação, não do enum.
+Coordenada WGS 84 (`latitude`, `longitude`) com qualidade obrigatória:
 
-## PriceSource (`dev.eitanol.price`)
+- `VERIFIED` — conferida por fonte confiável.
+- `REPORTED` — informada por fonte externa ou comunidade, sem conferência.
+- `ESTIMATED` — aproximada; nunca apresentada como posição exata.
 
-Enum com a origem de uma observação de preço: `ANP`, `SEFAZ_NFCE`, `STATION_PARTNER`, `COMMUNITY`. Existe para que o sistema nunca dependa fortemente de uma única fonte (ver [ADR-004](decisions/ADR-004-multiple-price-providers.md)). Representa só a origem — a lógica de como cada fonte é consultada (um `PriceProvider` por fonte) ainda não existe.
+Sem fonte de coordenada, o posto fica sem localização (e fora das buscas por proximidade). Coordenadas nunca são inventadas para postos reais.
 
-## PriceConfidence (`dev.eitanol.price`)
+## FuelType e PriceUnit (`dev.eitanol.price`)
 
-Enum com o grau de confiança de uma observação: `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`. Nesta etapa é só um dado informativo atribuído por quem cria a observação — nenhum algoritmo de cálculo de confiança existe ainda.
+`GASOLINE_REGULAR`, `GASOLINE_ADDITIVATED`, `ETHANOL`, `DIESEL`, `DIESEL_S10` (por `LITER`) e `CNG` (por `CUBIC_METER`). Identificadores internos; a interface traduz (ex.: `CNG` → "GNV").
+
+## PriceSource e PriceConfidence (`dev.eitanol.price`)
+
+Origem (`ANP`, `SEFAZ_NFCE`, `STATION_PARTNER`, `COMMUNITY`) e confiança (`LOW` a `VERY_HIGH`) de cada observação. `SEFAZ_NFCE` só será usada mediante integração autorizada ([ADR-004](decisions/ADR-004-multiple-price-providers.md)).
 
 ## PriceObservation (`dev.eitanol.price`)
 
-A classe central desta etapa. Representa um fato histórico: um preço de um combustível, observado em um posto, por uma fonte, em um momento. Campos: `id`, `stationId`, `fuelType`, `price` (`BigDecimal`), `source`, `observedAt` (`Instant`), `receivedAt` (`Instant`), `confidence`.
+Um fato histórico: preço de um combustível, num posto, por uma fonte, num momento. Campos: `id`, `stationId`, `fuelType`, `price` (`BigDecimal`, até 3 casas), `unit`, `source`, `observedAt`, `receivedAt`, `confidence`.
 
-`stationId` referencia o posto pelo `UUID`, não pela instância de `Station` — evita acoplar toda observação ao ciclo de vida completo do posto.
+Invariantes: nenhum campo nulo; `price > 0` e no máximo 3 casas decimais (rejeitamos em vez de arredondar); `unit` compatível com o combustível; `receivedAt >= observedAt`. O banco repete essas regras como constraints.
 
-Invariantes protegidas no construtor: nenhum campo pode ser nulo; `price` deve ser maior que zero; e `receivedAt` não pode ser anterior a `observedAt` (o sistema não pode receber uma informação antes do momento em que ela foi observada — é uma relação de causa e efeito, não um limite de negócio arbitrário).
+## Preço desatualizado (`PriceFreshnessPolicy`)
+
+Uma observação mais antiga que `eitanol.prices.stale-after` (padrão 7 dias, acompanhando o levantamento semanal da ANP) é marcada `stale`. Ela continua visível, com aviso, mas nunca "vence" um preço recente na ordenação por menor preço.
 
 ## Por que Station não contém o preço atual
 
-Um posto real tem preços que mudam ao longo do dia e que variam conforme a fonte (ANP, o próprio posto, a comunidade) — essas fontes frequentemente discordam entre si. Se `Station` guardasse campos como `gasolinePrice`, cada atualização apagaria a informação anterior e não haveria como comparar fontes, detectar tendências ou calcular qual posto realmente compensa — que é o propósito central do EiTanol.
+Preços mudam ao longo do tempo e fontes discordam entre si. Se `Station` guardasse `gasolinePrice`, cada atualização apagaria a anterior e não haveria como comparar fontes, detectar tendências ou calcular onde realmente compensa abastecer.
 
 ## Por que preservamos observações históricas
 
-Cada `PriceObservation` é um fato imutável: uma vez criada, nunca é alterada. Se um novo preço aparece, criamos uma **nova** observação — a antiga continua existindo. Um mesmo posto pode acumular centenas ou milhares de observações ao longo do tempo. Essa é a base que vai permitir, em etapas futuras, funcionalidades como histórico de preços, ranking por custo-benefício e confirmação colaborativa entre fontes.
+Cada `PriceObservation` é imutável. Um preço novo é sempre uma **nova** observação; a tabela `price_observations` rejeita `UPDATE` por trigger. "Preço atual" é uma consulta (a observação mais recente), não um campo.
