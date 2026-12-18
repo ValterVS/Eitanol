@@ -15,7 +15,7 @@
 }
 
 :root {
-  --sheet-peek: calc(212px + env(safe-area-inset-bottom));
+  --sheet-peek: calc(248px + env(safe-area-inset-bottom));
 }
 
 html,

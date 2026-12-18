@@ -57,6 +57,7 @@ export interface NearbyStationsResponse {
   distanceKind: "STRAIGHT_LINE";
   staleAfter: string;
   containsDemoData: boolean;
+  demoEnvironment: boolean;
   stations: NearbyStation[];
 }
 

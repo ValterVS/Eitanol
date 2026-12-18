@@ -33,11 +33,12 @@ const AREA_CAPTION: Record<AreaKind, string> = {
   user: "Perto de você",
 };
 
-const SHEET_HEIGHT: Record<Sheet, string> = {
-  peek: "var(--sheet-peek)",
-  half: "52dvh",
-  full: "calc(100dvh - 76px - env(safe-area-inset-top))",
-};
+// Resumo: seletor de combustivel, status e o primeiro posto inteiro (com o
+// inicio do segundo, indicando que a lista continua). Manter em sincronia
+// com --sheet-peek em globals.css.
+const PEEK_PX = 248;
+// Espaco livre entre o cabecalho (com avisos) e o painel totalmente aberto.
+const FULL_GAP_PX = 8;
 
 function distanceMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
   const rad = Math.PI / 180;
@@ -72,6 +73,19 @@ export function FuelFinder() {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const headerRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // Altura do cabecalho flutuante no mobile (cresce com os avisos de
+  // demonstracao e de localizacao). O painel aberto para abaixo dele, para
+  // nunca encobrir esses avisos.
+  const [headerBottom, setHeaderBottom] = useState(76);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => setHeaderBottom(Math.ceil(el.getBoundingClientRect().bottom));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const changeArea = useCallback((next: Area) => {
     setArea(next);
@@ -138,10 +152,17 @@ export function FuelFinder() {
   // altura (220 ms) a medida ainda seria a do estado anterior.
   const sheetPx = useCallback((state: Sheet) => {
     const h = window.innerHeight;
-    if (state === "peek") return 212;
+    if (state === "peek") return PEEK_PX;
     if (state === "half") return h * 0.52;
-    return h - 76;
-  }, []);
+    return h - headerBottom - FULL_GAP_PX;
+  }, [headerBottom]);
+
+  // Mesmas alturas em CSS (renderizavel no servidor, sem window).
+  const sheetCss: Record<Sheet, string> = {
+    peek: "var(--sheet-peek)",
+    half: "52dvh",
+    full: `calc(100dvh - ${headerBottom + FULL_GAP_PX}px)`,
+  };
 
   const getPadding = useCallback(
     (mode: "browse" | "current"): MapPadding => {
@@ -178,7 +199,7 @@ export function FuelFinder() {
     if (!d) return;
     const dy = d.startY - event.clientY;
     if (Math.abs(dy) > 6) d.moved = true;
-    if (d.moved) setDragHeight(Math.max(120, Math.min(window.innerHeight - 76, d.startHeight + dy)));
+    if (d.moved) setDragHeight(Math.max(120, Math.min(sheetPx("full"), d.startHeight + dy)));
   };
   const onHandleUp = () => {
     const d = drag.current;
@@ -271,7 +292,7 @@ export function FuelFinder() {
           )}
         </div>
         <div className="pointer-events-auto mt-2 space-y-1 lg:mt-0 lg:space-y-0">
-          {response?.containsDemoData && (
+          {(response?.containsDemoData || response?.demoEnvironment) && (
             <p
               role="note"
               className="bg-ink px-3 py-1.5 text-[13px] leading-4 text-paper lg:px-5"
@@ -326,7 +347,10 @@ export function FuelFinder() {
           />
         )}
         {showSearchHere && mapCenter && (
-          <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+128px)] z-10 flex justify-center lg:top-4">
+          <div
+            style={isDesktop ? undefined : { top: headerBottom + 12 }}
+            className="pointer-events-none absolute inset-x-0 z-10 flex justify-center lg:top-4"
+          >
             <button
               type="button"
               onClick={() =>
@@ -346,7 +370,7 @@ export function FuelFinder() {
         aria-label="Resultados"
         data-sheet={isDesktop ? undefined : sheet}
         data-dragging={dragHeight !== null}
-        style={isDesktop ? undefined : { height: dragHeight ?? SHEET_HEIGHT[sheet] }}
+        style={isDesktop ? undefined : { height: dragHeight ?? sheetCss[sheet] }}
         className="sheet absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-ink bg-paper shadow-[0_-2px_8px_rgb(24_26_23/0.12)] lg:static lg:col-start-1 lg:row-start-2 lg:h-auto lg:min-h-0 lg:border-t-0 lg:border-r lg:shadow-none"
       >
         <button
@@ -368,21 +392,29 @@ export function FuelFinder() {
           <span className="h-1 w-10 bg-ink-3" />
         </button>
 
-        <div className="shrink-0 space-y-2 px-4 pb-2 lg:space-y-3 lg:pt-4">
-          <FuelPicker value={fuel} onChange={setFuel} />
-          <SearchFilters
-            radiusMeters={radiusMeters}
-            sort={sort}
-            onRadiusChange={(r) => {
-              setRadiusMeters(r);
-              setFitSeq((n) => n + 1);
-            }}
-            onSortChange={setSort}
-          />
-          <p aria-live="polite" className="min-h-6 truncate text-[13px] leading-6 text-ink-2" data-testid="status">
-            {status}
-          </p>
-        </div>
+        {/* Filtros: ocultos nos detalhes (o posto tem prioridade) e, no resumo
+            do mobile, so o combustivel aparece - raio e ordem ficam a um toque. */}
+        {view === "list" || !selectedId ? (
+          <div className="shrink-0 space-y-2 px-4 pb-2 lg:space-y-3 lg:pt-4">
+            <FuelPicker value={fuel} onChange={setFuel} />
+            {(isDesktop || sheet !== "peek" || dragHeight !== null) && (
+              <SearchFilters
+                radiusMeters={radiusMeters}
+                sort={sort}
+                onRadiusChange={(r) => {
+                  setRadiusMeters(r);
+                  setFitSeq((n) => n + 1);
+                }}
+                onSortChange={setSort}
+              />
+            )}
+            <p aria-live="polite" className="min-h-6 truncate text-[13px] leading-6 text-ink-2" data-testid="status">
+              {status}
+            </p>
+          </div>
+        ) : (
+          <div className="lg:h-4" />
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-[env(safe-area-inset-bottom)] lg:pb-4">
           {view === "details" && selectedId ? (
