@@ -1,0 +1,265 @@
+/* Estilos dos prototipos de identidade (Etapa 01.2). Escopo: /prototipos.
+   As cores vem das variaveis CSS definidas por proposta e tema
+   (prototypes/brands.tsx). */
+
+.font-cond {
+  font-family: var(--font-barlow-condensed);
+}
+.font-wide {
+  font-family: var(--font-archivo);
+  font-stretch: 125%;
+  font-variation-settings: "wdth" 125;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.proto-root :focus-visible {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.proto-map .maplibregl-ctrl-bottom-right {
+  bottom: var(--ctrl-bottom);
+  right: var(--ctrl-right);
+}
+.proto-map .maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+/* Marcadores: o MapLibre posiciona o elemento (position:absolute). */
+.am,
+.bm,
+.cm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- A: placa de servico presa a um poste ---------- */
+.am-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 7px 0 5px;
+  border-radius: 4px;
+  background: var(--sign);
+  color: var(--sign-ink);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sign),
+    inset 0 0 0 3px var(--sign-ink),
+    0 1px 3px rgb(0 0 0 / 0.35);
+  font: 700 18px/1 var(--font-barlow-condensed);
+  font-variant-numeric: tabular-nums;
+}
+.am-plate sup {
+  position: static;
+  top: auto;
+  font-size: 0.55em;
+  line-height: 1;
+  margin-left: 1px;
+  align-self: center;
+  margin-top: -0.45em;
+}
+.am-pole {
+  width: 3px;
+  height: 9px;
+  background: var(--ink);
+}
+.am--best .am-plate {
+  box-shadow:
+    inset 0 0 0 1.5px var(--sign),
+    inset 0 0 0 3px var(--sign-ink),
+    0 -4px 0 var(--lane),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
+.am--stale .am-plate {
+  background: var(--surface);
+  color: var(--stale);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  outline: 2px dashed var(--stale);
+  outline-offset: -2px;
+}
+.am--none .am-plate {
+  height: 22px;
+  padding: 0 6px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 14px;
+}
+.am--none .am-pole {
+  height: 6px;
+  background: var(--muted);
+}
+.am--sel .am-plate {
+  height: 38px;
+  padding: 0 9px 0 7px;
+  background: var(--lane);
+  color: var(--lane-ink);
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 3px 8px rgb(0 0 0 / 0.4);
+  font-size: 23px;
+}
+.am--sel .am-pole {
+  height: 12px;
+  width: 4px;
+}
+
+/* ---------- B: bolha flutuante com a gota da marca ---------- */
+.bm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: 700 15px/1 var(--font-urbanist);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bm-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.bm-tail {
+  width: 10px;
+  height: 10px;
+  margin-top: -6px;
+  background: var(--surface);
+  transform: rotate(45deg);
+  border-radius: 0 0 3px 0;
+}
+.bm--best .bm-pill,
+.bm--best .bm-tail {
+  background: var(--warm);
+  color: var(--warm-ink);
+}
+.bm--best .bm-dot {
+  background: var(--warm-ink);
+  color: var(--warm);
+}
+.bm--stale .bm-pill {
+  color: var(--stale);
+  outline: 1.5px dashed var(--stale);
+  outline-offset: -1.5px;
+}
+.bm--stale .bm-dot {
+  background: var(--surface-2);
+  color: var(--stale);
+}
+.bm--none .bm-pill {
+  height: 28px;
+  padding: 0 4px;
+  color: var(--muted);
+}
+.bm--none .bm-dot {
+  width: 20px;
+  height: 20px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.bm--sel .bm-pill {
+  height: 42px;
+  padding: 0 14px 0 5px;
+  font-size: 18px;
+  box-shadow:
+    0 0 0 3px var(--primary),
+    var(--shadow);
+}
+.bm--sel .bm-dot {
+  width: 32px;
+  height: 32px;
+}
+
+/* ---------- C: etiqueta de instrumento com desvio da media ---------- */
+.cm-tag {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.28);
+  font: 600 14px/1 var(--font-archivo);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cm-delta {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+.cm-delta--down {
+  color: var(--teal);
+}
+.cm-delta--up {
+  color: var(--coral);
+}
+.cm-stem {
+  width: 1.5px;
+  height: 7px;
+  background: var(--muted);
+}
+.cm-foot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.cm--stale .cm-tag {
+  border: 1.5px dashed var(--stale);
+  color: var(--stale);
+}
+.cm--none .cm-tag {
+  height: 22px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cm--sel .cm-tag {
+  height: 36px;
+  padding: 0 10px;
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-size: 18px;
+  box-shadow: 0 0 0 3px var(--bg), 0 4px 10px rgb(0 0 0 / 0.35);
+}
+.cm--sel .cm-delta--down,
+.cm--sel .cm-delta--up {
+  color: var(--amber-ink);
+}
+.cm--sel .cm-stem,
+.cm--sel .cm-foot {
+  background: var(--amber);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proto-root *,
+  .proto-root *::before,
+  .proto-root *::after {
+    transition-duration: 0ms !important;
+  }
+}
