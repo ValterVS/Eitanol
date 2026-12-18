@@ -1,0 +1,9 @@
+# Perfil de producao. Credenciais SEMPRE por variaveis de ambiente
+# (EITANOL_DB_URL, EITANOL_DB_USER, EITANOL_DB_PASSWORD).
+# Documentacao interativa desligada; o contrato fica em docs/api.md e pode
+# ser exportado de um ambiente nao produtivo.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
