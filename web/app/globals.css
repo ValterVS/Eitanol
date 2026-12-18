@@ -1,19 +1,139 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f5f7f5;
-  --foreground: #14231b;
+/* Tokens da direcao Road Utility - ver docs/design/road-utility.md */
+@theme {
+  --color-paper: #f5f2e9;
+  --color-surface: #fbfaf5;
+  --color-ink: #181a17;
+  --color-ink-2: #4a4c46;
+  --color-ink-3: #6b6d66;
+  --color-line: #d8d3c4;
+  --color-signal: #f2c94c;
+  --color-stale: #8a5a00;
+  --color-danger: #a3261b;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0e1512;
-    --foreground: #eef2ee;
-  }
+:root {
+  --sheet-peek: calc(212px + env(safe-area-inset-bottom));
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Foco sempre visivel, com o amarelo da marca sobre contorno grafite. */
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--color-signal);
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Painel inferior (mobile): altura animada entre os tres estados. */
+.sheet {
+  transition: height 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.sheet[data-dragging="true"] {
+  transition: none;
+}
+
+/* Pinos de preco no mapa (elementos HTML dos marcadores do MapLibre). */
+.price-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 30px;
+  padding: 0 8px;
+  border: 2px solid var(--color-ink);
+  border-radius: 3px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 700 14px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(24 26 23 / 0.35);
+  /* Sem "position" aqui: o MapLibre posiciona o marcador com position:absolute
+     (.maplibregl-marker), que tambem serve de referencia para o ::after. */
+}
+.price-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--color-ink);
+  transform: translateX(-50%) rotate(45deg);
+  z-index: -1;
+}
+.price-pin[data-price="none"] {
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+}
+.price-pin[data-stale="true"] {
+  background: var(--color-surface);
+  color: var(--color-stale);
+  border-style: dashed;
+}
+.price-pin[data-highlight="true"] {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 1px;
+}
+.price-pin[data-selected="true"] {
+  background: var(--color-signal);
+  color: var(--color-ink);
+  border-style: solid;
+  height: 36px;
+  font-size: 16px;
+}
+
+.user-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f5fbf;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgb(24 26 23 / 0.35);
+}
+
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
