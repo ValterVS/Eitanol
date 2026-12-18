@@ -44,4 +44,40 @@ for (const vp of viewports) {
   console.log(`${vp.name}: ok${overflow ? " (OVERFLOW HORIZONTAL!)" : ""}`);
   await context.close();
 }
+
+// Estados de revisao em um celular e um desktop: localizacao indisponivel e
+// busca sem resultados. A falha de localizacao e simulada no navegador
+// (POSITION_UNAVAILABLE); a busca vazia e real (nao ha postos demo no Rio).
+for (const vp of viewports.filter((v) => v.name === "390x844" || v.name === "1366x768")) {
+  const mobile = vp.width < 1024;
+  const context = await browser.newContext({
+    viewport: { width: vp.width, height: vp.height },
+    deviceScaleFactor: 1,
+    isMobile: mobile,
+    hasTouch: mobile,
+    locale: "pt-BR",
+  });
+  await context.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_ok, fail) =>
+      setTimeout(() => fail?.({ code: 2, message: "Position unavailable", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }), 300);
+  });
+  const page = await context.newPage();
+  await page.goto(baseUrl);
+  await page.locator(".price-pin").first().waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Usar minha localização" }).click();
+  await page.getByTestId("geo-message").waitFor();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${outDir}/${vp.name}-location-unavailable.jpg`, type: "jpeg", quality: 80 });
+
+  await page.getByRole("button", { name: /Área inicial/ }).click();
+  await page.getByRole("dialog").getByLabel("Cidade").selectOption({ label: "Rio de Janeiro · RJ" });
+  await page.getByRole("button", { name: "Buscar nesta cidade" }).click();
+  if (mobile) await page.getByRole("button", { name: "Mostrar lista" }).click();
+  await page.getByText("Nenhum posto com localização conhecida nesta área.").waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${outDir}/${vp.name}-empty.jpg`, type: "jpeg", quality: 80 });
+  console.log(`${vp.name}: estados ok`);
+  await context.close();
+}
 await browser.close();
