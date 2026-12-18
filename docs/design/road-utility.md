@@ -37,8 +37,11 @@ Sem modo escuro nesta etapa: a identidade foi definida em tons claros.
 ## Componentes
 
 - **Seletor de combustível**: botões segmentados em linha (rolagem horizontal no mobile), `aria-pressed`. Selecionado = fundo `ink`, texto `paper`.
-- **Linha de posto**: nome + endereço à esquerda, preço à direita; abaixo, distância ("em linha reta"), idade do preço e fonte. Selecionada = barra lateral `signal` de 4 px + fundo `surface`.
-- **Pino de preço no mapa**: retângulo `ink` com o preço em `paper`; selecionado = `signal` com texto `ink`. Sem preço = "—". Preço desatualizado = pino com contorno tracejado.
+- **Linha de posto**: nome + endereço à esquerda, preço à direita; abaixo, distância ("em linha reta"), idade do preço e fonte. Selecionada = barra lateral `signal` de 4 px + fundo `surface` + moldura `ink` de 1,5 px.
+- **Pino de preço no mapa**: retângulo `ink` com o preço em `paper`; selecionado = `signal` com texto `ink`, maior e com anel duplo (`paper` + `ink`). Sem preço = pino menor e claro com "—", sempre por baixo dos pinos com preço. Preço desatualizado = contorno tracejado + ícone de relógio.
+- **Estados de preço sem depender de cor**: cada estado tem uma pista de forma ou texto além da cor — recente (bloco cheio), desatualizado (tracejado, relógio, texto "Desatualizado · há N dias"), sem preço ("—" e "Sem preço de …"), selecionado (tamanho, anel/moldura e `aria-pressed`).
+- **Painel inferior (mobile)**: resumo com 248 px — combustível, status e o primeiro posto inteiro; raio e ordenação aparecem ao abrir o painel. Aberto, o painel para abaixo do cabeçalho e dos avisos, sem encobri-los. Com detalhes abertos, os filtros saem de cena; "Voltar à lista" os traz de volta.
+- **Aviso de demonstração**: visível sempre que o servidor está no perfil `demo` (`demoEnvironment`), inclusive sem postos no resultado.
 - **Detalhe do posto**: tabela de preços por combustível (preço, unidade, idade, fonte, confiabilidade) e histórico recente.
 - **Avisos**: faixa `ink` com texto `paper` para dados de demonstração; texto `stale` para preços antigos; `danger` para erros. Rótulos são funcionais, nunca decorativos.
 - **Ícones**: SVG em linha, traço de 2 px. Nunca emoji.

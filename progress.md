@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), com commits locais. Aguardando validação do responsável e autorização para push. Não iniciar a Etapa 02 antes disso.
+**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), aprovada com ressalvas e publicada no PR #1 (rascunho). Ajustes da revisão visual aplicados; aguardando a aprovação visual final. Não iniciar a Etapa 02 antes disso.
 
 O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)); as antigas etapas 0–7 foram consolidadas na Etapa 01.
 
@@ -40,6 +40,14 @@ O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)
 
 **Revisão visual**: capturas reais (backend demo + PostGIS + tiles reais) em 360×800, 390×844, 430×932, 768×1024, 1366×768 e 1920×1080 em [`docs/design/screenshots/`](docs/design/screenshots/). Problemas encontrados e corrigidos na revisão: posição dos pinos (CSS sobrescrevia o `position` do MapLibre), zoom inicial (tiles de 512 px), enquadramento em celulares (padding duplicado do MapLibre; altura do painel medida durante a transição), atribuição do mapa escondida pelo painel, rótulo de área truncado, linha de status quebrando.
 
+**Ajustes após a revisão visual externa** (identidade, paleta e composição desktop aprovadas; sem redesign)
+- Mobile: resumo do painel com 248 px (combustível, status e o primeiro posto inteiro); raio e ordenação aparecem ao abrir o painel.
+- Detalhes abertos (mobile e desktop) escondem os filtros; "Voltar à lista" os restaura.
+- O painel aberto para abaixo do cabeçalho medido (com os avisos), em vez de uma altura fixa: o aviso de localização não é mais encoberto. O botão "Buscar nesta área" segue a mesma medida.
+- Aviso DEMONSTRAÇÃO também sem resultados: a API ganhou `demoEnvironment` (perfil `demo` ativo).
+- Estados de preço distinguíveis sem cor: desatualizado com tracejado + ícone de relógio (pino e lista); sem preço com pino menor e "—"; selecionado maior, com anel duplo no pino e moldura na lista.
+- Testes: backend 46; Playwright 31 (3 novos cenários), estável em 3 repetições. CI do PR #1 aprovado no GitHub Actions.
+
 ## Decisões relevantes
 
 - Java 25 + Spring Boot 4.1 ([ADR-001](docs/decisions/ADR-001-java-spring.md)); PostgreSQL 18 + PostGIS ([ADR-002](docs/decisions/ADR-002-postgresql-postgis.md)); monólito modular ([ADR-003](docs/decisions/ADR-003-modular-monolith.md)); múltiplas fontes de preço ([ADR-004](docs/decisions/ADR-004-multiple-price-providers.md)); JdbcClient + Flyway em vez de JPA ([ADR-005](docs/decisions/ADR-005-persistence-jdbc-flyway.md)).
@@ -51,10 +59,9 @@ O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)
 ## Limitações e pendências conhecidas
 
 - **Sem dados reais**: só o conjunto de demonstração. Etapa 02.
-- **GitHub Actions não executado**: o workflow foi escrito, mas só roda após push. Validar na primeira execução.
 - Playwright usa API e tiles interceptados (dados de teste); a integração real backend + PostGIS é coberta pelos testes do backend e pela revisão visual manual com o app real, não por um e2e automatizado de pilha completa.
 - Testado apenas em Chromium (Playwright). Safari/iOS e Firefox não foram verificados — atenção a `dvh`, safe areas e geolocalização no iOS.
-- Pinos de postos muito próximos podem se sobrepor em zoom baixo (sem clustering); o selecionado fica por cima.
+- Pinos de postos muito próximos podem se sobrepor em zoom baixo. Mitigado (selecionado e destacado por cima; sem preço por baixo); **agrupamento é requisito obrigatório da Etapa 02** ([`docs/roadmap.md`](docs/roadmap.md)).
 - OpenFreeMap é infraestrutura comunitária gratuita; avaliar alternativa/hospedagem própria antes do lançamento (Etapa 05).
 - O volume antigo `infra_eitanol_db_data` (montagem incorreta, dados de teste da Etapa 0) foi preservado e não é mais usado; pode ser removido com `docker volume rm infra_eitanol_db_data` se não houver nada a recuperar.
 - No terminal Windows, acentos nos logs do backend aparecem com codificação errada (apenas exibição do console).
