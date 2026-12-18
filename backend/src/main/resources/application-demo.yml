@@ -1,0 +1,6 @@
+# Perfil "demo": carrega um conjunto FICTICIO de postos e precos para
+# desenvolvimento e demonstracao. Todos os registros ficam com demo = true e
+# a API/interface os identificam como demonstracao. Nunca usar em producao.
+eitanol:
+  demo-data:
+    enabled: true
