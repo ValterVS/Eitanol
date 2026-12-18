@@ -10,6 +10,7 @@ import dev.eitanol.station.Station;
 import dev.eitanol.station.StationNotFoundException;
 import dev.eitanol.station.StationRepository;
 import dev.eitanol.station.StationSort;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,12 +30,15 @@ public class StationQueryService {
     private final StationRepository stations;
     private final PriceObservationRepository prices;
     private final PriceFreshnessPolicy freshness;
+    private final boolean demoEnvironment;
 
     public StationQueryService(StationRepository stations, PriceObservationRepository prices,
-                               PriceFreshnessPolicy freshness) {
+                               PriceFreshnessPolicy freshness,
+                               @Value("${eitanol.demo-data.enabled:false}") boolean demoEnvironment) {
         this.stations = stations;
         this.prices = prices;
         this.freshness = freshness;
+        this.demoEnvironment = demoEnvironment;
     }
 
     public NearbyStationsResponse findNearby(double latitude, double longitude, int radiusMeters,
@@ -48,7 +52,7 @@ public class StationQueryService {
         List<NearbyStationDto> dtos = found.stream().map(this::toDto).toList();
         boolean containsDemo = dtos.stream().anyMatch(NearbyStationDto::demo);
         return new NearbyStationsResponse(latitude, longitude, radiusMeters, fuelType, sort,
-                "STRAIGHT_LINE", freshness.staleAfter(), containsDemo, dtos);
+                "STRAIGHT_LINE", freshness.staleAfter(), containsDemo, demoEnvironment, dtos);
     }
 
     public StationDetailsResponse findDetails(UUID id) {

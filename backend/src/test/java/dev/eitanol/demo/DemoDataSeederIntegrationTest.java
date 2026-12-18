@@ -8,11 +8,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @ActiveProfiles("demo")
+@AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class DemoDataSeederIntegrationTest {
 
@@ -20,6 +26,8 @@ class DemoDataSeederIntegrationTest {
     private DemoDataSeeder seeder;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private MockMvc mvc;
 
     @Test
     void perfilDemoCarregaSomentePostosMarcadosComoDemoEEIdempotente() {
@@ -31,5 +39,15 @@ class DemoDataSeederIntegrationTest {
         assertThat(total).isEqualTo(DemoDataset.stations().size());
         assertThat(nonDemo).isZero();
         assertThat(withCnpj).isZero();
+    }
+
+    @Test
+    void perfilDemoIdentificaOAmbienteMesmoSemPostosNoResultado() throws Exception {
+        // Rio de Janeiro: nenhum posto demo no raio.
+        mvc.perform(get("/api/v1/stations/nearby?lat=-22.9068&lon=-43.1729&radiusMeters=5000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stations").isEmpty())
+                .andExpect(jsonPath("$.containsDemoData").value(false))
+                .andExpect(jsonPath("$.demoEnvironment").value(true));
     }
 }

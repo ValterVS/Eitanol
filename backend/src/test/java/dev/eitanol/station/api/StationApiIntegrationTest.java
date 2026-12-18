@@ -70,6 +70,8 @@ class StationApiIntegrationTest {
                 .containsExactlyInAnyOrderElementsOf(ids(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
         assertThat(response.distanceKind()).isEqualTo("STRAIGHT_LINE");
         assertThat(response.containsDemoData()).isTrue();
+        // Sem o perfil demo, o servidor nao se declara ambiente de demonstracao.
+        assertThat(response.demoEnvironment()).isFalse();
     }
 
     @Test

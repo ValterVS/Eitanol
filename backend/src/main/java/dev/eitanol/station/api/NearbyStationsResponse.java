@@ -20,6 +20,8 @@ public record NearbyStationsResponse(
         Duration staleAfter,
         @Schema(description = "true se algum posto do resultado e ficticio (demonstracao).")
         boolean containsDemoData,
+        @Schema(description = "true se o servidor roda em modo demonstracao (perfil demo), mesmo sem postos no resultado.")
+        boolean demoEnvironment,
         List<NearbyStationDto> stations
 ) {
 }

@@ -20,7 +20,7 @@ Postos **com coordenada conhecida** num raio. Postos sem coordenada nunca aparec
 - `price` traz a observação mais recente do combustível pedido (maior `observedAt`; empate por `receivedAt`), ou `null` se o posto não tem preço conhecido para ele.
 - `stale: true` quando a observação é mais antiga que `staleAfter` (padrão `P7D`, configurável em `eitanol.prices.stale-after`).
 - `sort=PRICE`: preços recentes do menor para o maior → preços desatualizados → postos sem preço; empates por distância.
-- `demo: true` marca postos fictícios; `containsDemoData` indica se algum resultado é fictício. Clientes devem exibir esse aviso.
+- `demo: true` marca postos fictícios; `containsDemoData` indica se algum resultado é fictício; `demoEnvironment` indica que o servidor roda no perfil `demo` (verdadeiro mesmo sem resultados). Clientes devem exibir o aviso de demonstração quando qualquer um dos dois for verdadeiro.
 
 ## `GET /stations/{id}`
 
