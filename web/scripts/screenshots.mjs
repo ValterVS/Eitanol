@@ -33,14 +33,14 @@ for (const vp of viewports) {
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1200);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  await page.screenshot({ path: `${outDir}/${vp.name}-list.png` });
+  await page.screenshot({ path: `${outDir}/${vp.name}-list.jpg`, type: "jpeg", quality: 80 });
 
   // Seleciona o primeiro posto da lista e captura o detalhe.
   await page.getByRole("button", { pressed: false }).filter({ hasText: "Demo Posto" }).first().click();
   await page.getByRole("heading", { level: 2 }).waitFor();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${outDir}/${vp.name}-details.png` });
+  await page.screenshot({ path: `${outDir}/${vp.name}-details.jpg`, type: "jpeg", quality: 80 });
   console.log(`${vp.name}: ok${overflow ? " (OVERFLOW HORIZONTAL!)" : ""}`);
   await context.close();
 }
