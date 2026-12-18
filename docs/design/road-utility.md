@@ -1,0 +1,53 @@
+# Direção visual — Road Utility
+
+Referência curta para qualquer tela do EiTanol. Inspiração: sinalização viária e painéis de preço de posto — alto contraste, informação plana, números grandes. A interface é uma ferramenta, não uma vitrine.
+
+> A skill `frontend-design` não estava disponível no ambiente da Etapa 01; estes princípios foram aplicados diretamente.
+
+## Tokens
+
+| Token | Valor | Uso |
+|---|---|---|
+| `paper` | `#F5F2E9` | Fundo da aplicação |
+| `surface` | `#FBFAF5` | Painéis sobre o mapa, linhas da lista |
+| `ink` | `#181A17` | Texto principal, ações primárias, pinos de preço |
+| `ink-2` | `#4A4C46` | Texto secundário (≈ 7,8:1 sobre `paper`) |
+| `ink-3` | `#6B6D66` | Metadados pequenos (≈ 4,8:1 sobre `paper`) |
+| `line` | `#D8D3C4` | Divisórias de 1 px |
+| `signal` | `#F2C94C` | Seleção, foco, destaque do posto escolhido. Sempre com texto `ink` por cima (≈ 12:1); nunca como cor de texto sobre `paper` |
+| `stale` | `#8A5A00` | Texto "desatualizado" |
+| `danger` | `#A3261B` | Erros |
+
+Sem modo escuro nesta etapa: a identidade foi definida em tons claros.
+
+## Tipografia
+
+- **DM Sans** (via `next/font`, servida pelo próprio app), pesos 400, 500 e 700.
+- Preços sempre com `tabular-nums`, peso 700. O preço é o maior texto de cada linha.
+- Escala: 12 (metadados) · 14 (corpo da lista) · 16 (corpo) · 20 (preço na lista) · 28 (preço no detalhe).
+- Rótulos de seção: 12 px, caixa alta, `letter-spacing: 0.06em`, cor `ink-2`.
+
+## Espaçamento e forma
+
+- Base de 4 px: 4 · 8 · 12 · 16 · 24 · 32.
+- Raio máximo de 4 px. Nada de "pílulas" ou cards muito arredondados.
+- Divisórias de 1 px (`line`) em vez de sombras. A única sombra é a de elementos flutuantes sobre o mapa (legibilidade).
+- Alvos de toque com no mínimo 44 × 44 px.
+
+## Componentes
+
+- **Seletor de combustível**: botões segmentados em linha (rolagem horizontal no mobile), `aria-pressed`. Selecionado = fundo `ink`, texto `paper`.
+- **Linha de posto**: nome + endereço à esquerda, preço à direita; abaixo, distância ("em linha reta"), idade do preço e fonte. Selecionada = barra lateral `signal` de 4 px + fundo `surface`.
+- **Pino de preço no mapa**: retângulo `ink` com o preço em `paper`; selecionado = `signal` com texto `ink`. Sem preço = "—". Preço desatualizado = pino com contorno tracejado.
+- **Detalhe do posto**: tabela de preços por combustível (preço, unidade, idade, fonte, confiabilidade) e histórico recente.
+- **Avisos**: faixa `ink` com texto `paper` para dados de demonstração; texto `stale` para preços antigos; `danger` para erros. Rótulos são funcionais, nunca decorativos.
+- **Ícones**: SVG em linha, traço de 2 px. Nunca emoji.
+
+## Princípios de composição
+
+1. **Abre funcionando**: mapa e lista na primeira tela, sem login e sem página de apresentação.
+2. **Preço, distância e ação primeiro**: qualquer outro elemento precisa justificar o espaço.
+3. **Honestidade**: distância sempre "em linha reta"; preço sempre com idade e fonte; dados de demonstração sempre identificados; nunca métricas inventadas.
+4. **Mobile**: mapa em tela cheia, painel inferior com três alturas (resumo, metade, quase cheia). No resumo, o seletor de combustível e o total de postos continuam visíveis; o mapa permanece navegável acima do painel.
+5. **Desktop**: cabeçalho funcional, coluna lateral de 400 px com filtros e resultados, mapa no restante — composição própria, não o mobile ampliado.
+6. **Sem**: gradientes decorativos, glassmorphism, badges ornamentais, emojis, textos de marketing, animações gratuitas. Com `prefers-reduced-motion`, nada anima.
