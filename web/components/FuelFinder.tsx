@@ -6,16 +6,20 @@ import type { FuelType, NearbyQuery, StationSort } from "@/lib/api/types";
 import { DEFAULT_AREA, type SearchArea } from "@/lib/geo/areas";
 import { describeGeoState, type GeoResult } from "@/lib/geo/geolocation";
 import { FUEL_LABELS } from "@/lib/format";
+import { useTheme } from "@/lib/theme";
 import { useAsync } from "@/lib/hooks/useAsync";
 import { useGeolocation } from "@/lib/hooks/useGeolocation";
 import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { AreaDialog } from "./AreaDialog";
+import { BrandSymbol, Logo } from "./Brand";
+import { DemoBadge } from "./DemoBadge";
 import { FuelPicker } from "./FuelPicker";
-import { ListIcon, LocateIcon, MapIcon, SearchAreaIcon } from "./Icons";
+import { Icon } from "./Icons";
 import { RADIUS_OPTIONS, SearchFilters } from "./SearchFilters";
 import { StationDetails } from "./StationDetails";
 import { StationList } from "./StationList";
 import { type MapPadding, StationMap } from "./StationMap";
+import { ThemeToggle } from "./ThemeToggle";
 
 type AreaKind = "initial" | "city" | "map" | "user";
 interface Area {
@@ -33,10 +37,16 @@ const AREA_CAPTION: Record<AreaKind, string> = {
   user: "Perto de você",
 };
 
-// Resumo: seletor de combustivel, status e o primeiro posto inteiro (com o
-// inicio do segundo, indicando que a lista continua). Manter em sincronia
-// com --sheet-peek em globals.css.
-const PEEK_PX = 248;
+// Painel recolhido (celular): status e o primeiro posto inteiro, com o
+// inicio do segundo indicando que a lista continua. Os combustiveis ficam no
+// cabecalho flutuante. Manter em sincronia com --sheet-peek em globals.css.
+const PEEK_PX = 200;
+// Navegacao inferior (celular), sem a area segura; manter com --nav-h.
+const NAV_PX = 60;
+// Painel flutuante do desktop: largura + margens.
+const DESKTOP_PANEL_PX = 416 + 16 + 16;
+const DESKTOP_DETAILS_PX = 408 + 16 + 16;
+const DEMO_DETAIL = "postos e preços de demonstração, não correspondem a estabelecimentos reais.";
 // Espaco livre entre o cabecalho (com avisos) e o painel totalmente aberto.
 const FULL_GAP_PX = 8;
 
@@ -70,6 +80,8 @@ export function FuelFinder() {
   const [areaDialogOpen, setAreaDialogOpen] = useState(false);
 
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const theme = useTheme() ?? "light";
+  const navRef = useRef<HTMLElement>(null);
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const headerRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -124,6 +136,15 @@ export function FuelFinder() {
     nearby.status === "success" ? nearby.data : nearby.status === "loading" || nearby.status === "error" ? nearby.previous : null;
   const stations = useMemo(() => response?.stations ?? [], [response]);
   const selectedSummary = stations.find((s) => s.id === selectedId);
+  const isDemoEnvironment = !!(response?.containsDemoData || response?.demoEnvironment);
+  // Menor preco recente dos resultados (precos desatualizados nao contam).
+  // Destacado so quando ha ao menos dois precos recentes para comparar.
+  const bestId = useMemo(() => {
+    const fresh = stations.filter((s) => s.price && !s.price.stale);
+    if (fresh.length < 2) return null;
+    return fresh.reduce((a, b) => (b.price!.price < a.price!.price ? b : a)).id;
+  }, [stations]);
+  const detailsOpen = view === "details" && selectedId !== null;
 
   const select = useCallback(
     (id: string) => {
@@ -150,32 +171,38 @@ export function FuelFinder() {
 
   // Altura-alvo do painel, em px. Nao medimos o DOM: durante a transicao de
   // altura (220 ms) a medida ainda seria a do estado anterior.
-  const sheetPx = useCallback((state: Sheet) => {
-    const h = window.innerHeight;
-    if (state === "peek") return PEEK_PX;
-    if (state === "half") return h * 0.52;
-    return h - headerBottom - FULL_GAP_PX;
-  }, [headerBottom]);
+  // O painel fica acima da navegacao inferior: as alturas nao a incluem.
+  const navPx = useCallback(() => navRef.current?.offsetHeight ?? NAV_PX, []);
+  const sheetPx = useCallback(
+    (state: Sheet) => {
+      const h = window.innerHeight;
+      if (state === "peek") return PEEK_PX;
+      if (state === "half") return h * 0.5 - navPx();
+      return h - headerBottom - FULL_GAP_PX - navPx();
+    },
+    [headerBottom, navPx],
+  );
 
   // Mesmas alturas em CSS (renderizavel no servidor, sem window).
   const sheetCss: Record<Sheet, string> = {
     peek: "var(--sheet-peek)",
-    half: "52dvh",
-    full: `calc(100dvh - ${headerBottom + FULL_GAP_PX}px)`,
+    half: "calc(50dvh - var(--nav-h))",
+    full: `calc(100dvh - ${headerBottom + FULL_GAP_PX}px - var(--nav-h))`,
   };
 
   const getPadding = useCallback(
     (mode: "browse" | "current"): MapPadding => {
-    if (isDesktop) return { top: 48, bottom: 48, left: 48, right: 48 };
-    const header = headerRef.current?.getBoundingClientRect();
-    return {
-      top: (header?.bottom ?? 0) + 16,
-      bottom: (mode === "browse" ? sheetPx("peek") : dragHeight ?? sheetPx(sheet)) + 16,
-      left: 24,
-      right: 24,
-    };
+      // Desktop: mapa em tela cheia sob os paineis flutuantes.
+      if (isDesktop) return { top: 32, bottom: 32, left: DESKTOP_PANEL_PX + 16, right: (detailsOpen ? DESKTOP_DETAILS_PX : 0) + 32 };
+      const header = headerRef.current?.getBoundingClientRect();
+      return {
+        top: (header?.bottom ?? 0) + 16,
+        bottom: (mode === "browse" ? sheetPx("peek") : (dragHeight ?? sheetPx(sheet))) + navPx() + 16,
+        left: 24,
+        right: 24,
+      };
     },
-    [isDesktop, sheet, dragHeight, sheetPx],
+    [isDesktop, sheet, dragHeight, sheetPx, navPx, detailsOpen],
   );
 
   const onMapUnavailable = useCallback(() => {
@@ -220,112 +247,41 @@ export function FuelFinder() {
   const loading = nearby.status === "loading";
   const nextRadius = RADIUS_OPTIONS.find((r) => r > radiusMeters);
 
-  let status: string;
-  if (loading) status = "Buscando postos…";
-  else if (error) status = "Falha ao buscar postos.";
-  else if (stations.length === 0) status = `Nenhum posto em ${radiusMeters / 1000} km.`;
-  else
-    status = `${stations.length} ${stations.length === 1 ? "posto" : "postos"} em ${radiusMeters / 1000} km · ${
-      sort === "PRICE" ? `menor preço de ${FUEL_LABELS[fuel]}` : "mais perto primeiro"
-    }`;
+  const km = radiusMeters / 1000;
+  let statusTitle: string;
+  if (loading) statusTitle = "Buscando postos…";
+  else if (error) statusTitle = "Falha ao buscar postos";
+  else if (stations.length === 0) statusTitle = `Nenhum posto em ${km} km`;
+  else statusTitle = `${stations.length} ${stations.length === 1 ? "posto" : "postos"} em ${km} km`;
+  // "Em linha reta" aparece em cada distancia da lista.
+  const statusDetail = sort === "PRICE" ? `Menor preço de ${FUEL_LABELS[fuel]} primeiro` : "Mais perto primeiro";
+
+  const locateLabel =
+    geo.state.status === "denied"
+      ? "Localização bloqueada no navegador"
+      : geo.state.status === "requesting"
+        ? "Localizando…"
+        : userLocation
+          ? "Atualizar minha localização"
+          : "Usar minha localização";
+  const showFilters = isDesktop || sheet !== "peek" || dragHeight !== null;
+
+  const mobileDetails = !isDesktop && detailsOpen;
+  const details = selectedId && (
+    <StationDetails stationId={selectedId} summary={selectedSummary} fuel={fuel} onFuelChange={setFuel} onBack={backToList} />
+  );
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-paper lg:grid lg:grid-cols-[400px_1fr] lg:grid-rows-[auto_1fr]">
-      {/* ---------- Cabeçalho ---------- */}
-      <header
-        ref={headerRef}
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pt-[calc(env(safe-area-inset-top)+8px)] lg:pointer-events-auto lg:static lg:col-span-2 lg:border-b lg:border-ink lg:bg-paper lg:p-0"
-      >
-        <div className="pointer-events-auto flex items-stretch gap-2 lg:h-16 lg:items-center lg:gap-4 lg:px-5">
-          <h1 className="flex items-center border border-ink bg-ink px-3 text-[17px] font-bold tracking-tight text-paper lg:h-10 lg:text-[20px]">
-            EiTanol
-          </h1>
-          <p className="hidden text-[14px] text-ink-2 xl:block">Descubra onde realmente compensa abastecer.</p>
-          <button
-            type="button"
-            onClick={() => setAreaDialogOpen(true)}
-            className="flex h-11 min-w-0 flex-1 items-center gap-2 border border-line bg-surface px-3 text-left shadow-[0_1px_3px_rgb(24_26_23/0.18)] hover:border-ink lg:ml-auto lg:max-w-sm lg:flex-none lg:shadow-none"
-          >
-            <span className="min-w-0">
-              <span className="block text-[11px] leading-3 font-medium tracking-[0.06em] text-ink-3 uppercase">
-                {AREA_CAPTION[area.kind]}
-              </span>
-              <span className="block truncate text-[15px] font-medium" data-testid="area-label">
-                {area.label}
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={geo.locate}
-            disabled={geo.state.status === "requesting"}
-            aria-disabled={geo.state.status === "denied"}
-            aria-label={
-              geo.state.status === "denied"
-                ? "Localização bloqueada no navegador"
-                : userLocation
-                  ? "Atualizar minha localização"
-                  : "Usar minha localização"
-            }
-            className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 border border-ink bg-ink text-paper shadow-[0_1px_3px_rgb(24_26_23/0.25)] hover:bg-ink-2 disabled:opacity-60 aria-disabled:border-line aria-disabled:bg-surface aria-disabled:text-ink-3 lg:w-auto lg:px-4 lg:shadow-none"
-          >
-            <LocateIcon />
-            <span className="hidden text-[15px] font-medium lg:inline">
-              {geo.state.status === "requesting"
-                ? "Localizando…"
-                : geo.state.status === "denied"
-                  ? "Localização bloqueada"
-                  : userLocation
-                    ? "Atualizar localização"
-                    : "Usar minha localização"}
-            </span>
-          </button>
-          {!isDesktop && !mapUnavailable && (
-            <button
-              type="button"
-              onClick={() => setSheet((s) => (s === "peek" ? "full" : "peek"))}
-              aria-label={sheet === "peek" ? "Mostrar lista" : "Mostrar mapa"}
-              className="flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-surface shadow-[0_1px_3px_rgb(24_26_23/0.18)] hover:border-ink"
-            >
-              {sheet === "peek" ? <ListIcon /> : <MapIcon />}
-            </button>
-          )}
-        </div>
-        <div className="pointer-events-auto mt-2 space-y-1 lg:mt-0 lg:space-y-0">
-          {(response?.containsDemoData || response?.demoEnvironment) && (
-            <p
-              role="note"
-              className="bg-ink px-3 py-1.5 text-[13px] leading-4 text-paper lg:px-5"
-              data-testid="demo-notice"
-            >
-              <strong className="font-bold tracking-[0.06em] text-signal">DEMONSTRAÇÃO</strong> · Postos e preços
-              fictícios. Não correspondem a estabelecimentos reais.
-            </p>
-          )}
-          {geoMessage && (
-            <p
-              role="status"
-              data-testid="geo-message"
-              className="border border-line bg-surface px-3 py-2 text-[13px] leading-4 text-ink-2 shadow-[0_1px_3px_rgb(24_26_23/0.18)] lg:border-x-0 lg:border-t-0 lg:px-5 lg:shadow-none"
-            >
-              {geoMessage}{" "}
-              {(geo.state.status === "timeout" || (geo.state.status === "unavailable" && geo.state.reason === "position")) && (
-                <button type="button" className="font-medium text-ink underline" onClick={geo.locate}>
-                  Tentar de novo
-                </button>
-              )}
-            </p>
-          )}
-        </div>
-      </header>
-
-      {/* ---------- Mapa ---------- */}
-      <main className="absolute inset-0 lg:relative lg:col-start-2 lg:row-start-2" aria-label="Mapa">
+    <div className="relative h-dvh w-full overflow-hidden bg-bg">
+      {/* ---------- Mapa: tela cheia, sob os paineis ---------- */}
+      <main className="absolute inset-0" aria-label="Mapa">
         {mapUnavailable ? (
-          <div className="flex h-full items-start justify-center p-6 pt-40 lg:items-center lg:pt-6">
-            <p role="status" className="max-w-sm border border-line bg-surface p-4 text-[15px] text-ink-2">
-              Mapa indisponível neste dispositivo ou conexão. Os postos continuam na lista
-              {isDesktop ? " ao lado" : ""}.
+          <div className="flex h-full items-start justify-center p-6 pt-44 lg:items-center lg:pt-6 lg:pl-[464px]">
+            <p role="status" className="flex max-w-sm items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-[15px] text-muted shadow-float">
+              <Icon name="map" className="mt-0.5 shrink-0" />
+              <span>
+                Mapa indisponível neste dispositivo ou conexão. Os postos continuam na lista{isDesktop ? " ao lado" : ""}.
+              </span>
             </p>
           </div>
         ) : (
@@ -333,11 +289,13 @@ export function FuelFinder() {
             stations={stations}
             selectedId={selectedId}
             highlightedId={highlightedId}
+            bestId={bestId}
+            theme={theme}
             center={area}
             radiusMeters={radiusMeters}
             userLocation={userLocation}
             fitSeq={fitSeq}
-            revealKey={isDesktop ? selectedId ?? "" : `${selectedId}:${sheet}`}
+            revealKey={isDesktop ? `${selectedId ?? ""}:${view}` : `${selectedId}:${sheet}`}
             resultsFresh={nearby.status === "success"}
             reducedMotion={reducedMotion}
             getPadding={getPadding}
@@ -348,7 +306,7 @@ export function FuelFinder() {
         )}
         {showSearchHere && mapCenter && (
           <div
-            style={isDesktop ? undefined : { top: headerBottom + 12 }}
+            style={isDesktop ? { paddingLeft: DESKTOP_PANEL_PX, paddingRight: detailsOpen ? DESKTOP_DETAILS_PX : 0 } : { top: headerBottom + 12 }}
             className="pointer-events-none absolute inset-x-0 z-10 flex justify-center lg:top-4"
           >
             <button
@@ -356,137 +314,262 @@ export function FuelFinder() {
               onClick={() =>
                 changeArea({ latitude: mapCenter.latitude, longitude: mapCenter.longitude, label: "Área do mapa", kind: "map" })
               }
-              className="pointer-events-auto inline-flex h-11 items-center gap-2 border border-ink bg-signal px-4 text-[15px] font-bold text-ink shadow-[0_1px_4px_rgb(24_26_23/0.3)]"
+              className="pointer-events-auto inline-flex h-11 items-center gap-2 rounded-xl border border-edge bg-surface px-4 text-[15px] font-semibold shadow-float"
             >
-              <SearchAreaIcon /> Buscar nesta área
+              <Icon name="search" size={18} className="text-primary" /> Buscar nesta área
             </button>
+          </div>
+        )}
+        {/* Celular: tema como controle flutuante do mapa (no desktop fica no painel). */}
+        {sheet !== "full" && !mapUnavailable && (
+          <div style={{ top: headerBottom + 12 }} className="absolute right-3 z-10 lg:hidden">
+            <ThemeToggle className="h-11 w-11 rounded-xl border border-edge bg-surface shadow-float" />
           </div>
         )}
       </main>
 
-      {/* ---------- Painel de resultados (bottom sheet no mobile, coluna no desktop) ---------- */}
-      <aside
-        ref={panelRef}
-        aria-label="Resultados"
-        data-sheet={isDesktop ? undefined : sheet}
-        data-dragging={dragHeight !== null}
-        style={isDesktop ? undefined : { height: dragHeight ?? sheetCss[sheet] }}
-        className="sheet absolute inset-x-0 bottom-0 z-30 flex flex-col border-t border-ink bg-paper shadow-[0_-2px_8px_rgb(24_26_23/0.12)] lg:static lg:col-start-1 lg:row-start-2 lg:h-auto lg:min-h-0 lg:border-t-0 lg:border-r lg:shadow-none"
-      >
-        <button
-          type="button"
-          className="flex h-7 w-full shrink-0 touch-none items-center justify-center lg:hidden"
-          aria-label={sheet === "full" ? "Recolher painel" : "Expandir painel"}
-          aria-expanded={sheet !== "peek"}
-          onPointerDown={onHandleDown}
-          onPointerMove={onHandleMove}
-          onPointerUp={onHandleUp}
-          onPointerCancel={onHandleUp}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setSheet((s) => sheetOrder[(sheetOrder.indexOf(s) + 1) % sheetOrder.length]);
-            }
-          }}
+      {/* ---------- Painel: cabecalho flutuante + painel inferior no celular;
+          um unico painel flutuante a esquerda no desktop ---------- */}
+      <div className="contents lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:z-30 lg:flex lg:w-[416px] lg:flex-col lg:overflow-hidden lg:rounded-[20px] lg:border lg:border-edge lg:bg-surface lg:shadow-float">
+        <header
+          ref={headerRef}
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 space-y-2 px-3 pt-[calc(env(safe-area-inset-top)+12px)] lg:pointer-events-auto lg:static lg:z-auto lg:space-y-3 lg:pt-3.5 lg:pb-3"
         >
-          <span className="h-1 w-10 bg-ink-3" />
-        </button>
-
-        {/* Filtros: ocultos nos detalhes (o posto tem prioridade) e, no resumo
-            do mobile, so o combustivel aparece - raio e ordem ficam a um toque. */}
-        {view === "list" || !selectedId ? (
-          <div className="shrink-0 space-y-2 px-4 pb-2 lg:space-y-3 lg:pt-4">
-            <FuelPicker value={fuel} onChange={setFuel} />
-            {(isDesktop || sheet !== "peek" || dragHeight !== null) && (
-              <SearchFilters
-                radiusMeters={radiusMeters}
-                sort={sort}
-                onRadiusChange={(r) => {
-                  setRadiusMeters(r);
-                  setFitSeq((n) => n + 1);
-                }}
-                onSortChange={setSort}
-              />
-            )}
-            <p aria-live="polite" className="min-h-6 truncate text-[13px] leading-6 text-ink-2" data-testid="status">
-              {status}
-            </p>
+          <div className="hidden items-center justify-between pl-1 lg:flex">
+            <h1>
+              <Logo size={30} />
+            </h1>
+            <ThemeToggle className="h-10 w-10 rounded-xl hover:bg-surface-2" />
           </div>
-        ) : (
-          <div className="lg:h-4" />
-        )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0 pb-[env(safe-area-inset-bottom)] lg:pb-4">
-          {view === "details" && selectedId ? (
-            <div className="px-4">
-              <StationDetails stationId={selectedId} summary={selectedSummary} fuel={fuel} onBack={backToList} />
+          <div className="pointer-events-auto flex h-14 items-center gap-2 rounded-2xl border border-edge bg-surface pr-1.5 pl-2.5 shadow-float lg:h-[52px] lg:border-transparent lg:bg-surface-2 lg:pl-2 lg:shadow-none">
+            {/* Celular: a marca fica dentro da barra de busca, sem custar altura. */}
+            <h1 className="flex shrink-0 items-center gap-1.5 lg:hidden">
+              <BrandSymbol size={30} />
+              <span className="text-[17px] font-extrabold tracking-[-0.025em]">EiTanol</span>
+            </h1>
+            <span aria-hidden="true" className="h-7 w-px shrink-0 bg-line lg:hidden" />
+            <Icon name="search" className="ml-1 hidden shrink-0 text-muted lg:block" />
+            <button
+              type="button"
+              onClick={() => setAreaDialogOpen(true)}
+              className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-1 text-left"
+            >
+              <span className="text-[12px] leading-4 text-muted">{AREA_CAPTION[area.kind]}</span>
+              <span className="flex w-full min-w-0 items-center gap-1 text-[16px] leading-5 font-bold">
+                <span className="truncate" data-testid="area-label">
+                  {area.label}
+                </span>
+                <Icon name="chevronDown" size={15} className="shrink-0 text-muted" />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={geo.locate}
+              disabled={geo.state.status === "requesting"}
+              aria-disabled={geo.state.status === "denied"}
+              aria-label={locateLabel}
+              title={locateLabel}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary disabled:opacity-60 aria-disabled:bg-surface aria-disabled:text-muted lg:aria-disabled:bg-surface-2"
+            >
+              <Icon name="locate" />
+            </button>
+          </div>
+
+          {/* Nos detalhes do celular o combustivel muda pelo totem: o mapa ganha espaco. */}
+          {!mobileDetails && (
+            <div className="pointer-events-auto">
+              <FuelPicker value={fuel} onChange={setFuel} />
             </div>
+          )}
+
+          {geoMessage && (
+            <p
+              role="status"
+              data-testid="geo-message"
+              className="pointer-events-auto flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-[14px] leading-5 shadow-float lg:shadow-none"
+            >
+              <Icon name="info" size={18} className="mt-px shrink-0 text-primary" />
+              <span>
+                {geoMessage}{" "}
+                {(geo.state.status === "timeout" || (geo.state.status === "unavailable" && geo.state.reason === "position")) && (
+                  <button type="button" className="font-semibold text-primary underline" onClick={geo.locate}>
+                    Tentar de novo
+                  </button>
+                )}
+              </span>
+            </p>
+          )}
+        </header>
+
+        <aside
+          ref={panelRef}
+          aria-label="Resultados"
+          data-sheet={isDesktop ? undefined : sheet}
+          data-dragging={dragHeight !== null}
+          style={isDesktop ? undefined : { height: dragHeight ?? sheetCss[sheet] }}
+          className="sheet absolute inset-x-0 bottom-(--nav-h) z-30 flex flex-col rounded-t-[20px] border-t border-edge bg-surface shadow-[0_-4px_20px_rgb(0_0_0/0.12)] lg:static lg:z-auto lg:h-auto! lg:min-h-0 lg:flex-1 lg:rounded-none lg:border-line lg:shadow-none"
+        >
+          <button
+            type="button"
+            className="flex h-6 w-full shrink-0 touch-none items-center justify-center lg:hidden"
+            aria-label={sheet === "full" ? "Recolher painel" : "Expandir painel"}
+            aria-expanded={sheet !== "peek"}
+            onPointerDown={onHandleDown}
+            onPointerMove={onHandleMove}
+            onPointerUp={onHandleUp}
+            onPointerCancel={onHandleUp}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setSheet((s) => sheetOrder[(sheetOrder.indexOf(s) + 1) % sheetOrder.length]);
+              }
+            }}
+          >
+            <span className="h-1 w-9 rounded-full bg-line" />
+          </button>
+
+          {mobileDetails ? (
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{details}</div>
           ) : (
             <>
-              {error !== null && (
-                <div role="alert" className="mx-4 mb-3 border border-danger p-3 text-[14px]">
-                  <p className="font-medium text-danger">
-                    {error instanceof ApiError && error.code === "NETWORK"
-                      ? "Sem conexão com o servidor do EiTanol."
-                      : "Não foi possível carregar os postos."}
+              <div className="shrink-0 space-y-3 px-4 pb-3 lg:pt-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p aria-live="polite" data-testid="status" className="min-w-0">
+                    <strong className="block text-[19px] leading-6 font-extrabold">{statusTitle}</strong>
+                    <span className="block text-[13px] leading-[18px] text-muted">{statusDetail}</span>
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setRetry((n) => n + 1)}
-                    className="mt-2 h-11 border border-ink px-4 font-medium hover:bg-ink hover:text-paper"
-                  >
-                    Tentar novamente
-                  </button>
+                  {isDemoEnvironment && <DemoBadge detail={DEMO_DETAIL} testId="demo-notice" />}
                 </div>
-              )}
-              {!loading && !error && stations.length === 0 && (
-                <div className="mx-4 border border-line bg-surface p-4 text-[14px]">
-                  <p className="font-medium">Nenhum posto com localização conhecida nesta área.</p>
-                  <p className="mt-1 text-ink-2">
-                    Ainda não há dados de postos para {area.label}. Amplie o raio ou escolha outra área.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {nextRadius && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRadiusMeters(nextRadius);
-                          setFitSeq((n) => n + 1);
-                        }}
-                        className="h-11 bg-ink px-4 font-medium text-paper hover:bg-ink-2"
-                      >
-                        Ampliar para {nextRadius / 1000} km
-                      </button>
-                    )}
+                {showFilters && (
+                  <SearchFilters
+                    radiusMeters={radiusMeters}
+                    sort={sort}
+                    onRadiusChange={(r) => {
+                      setRadiusMeters(r);
+                      setFitSeq((n) => n + 1);
+                    }}
+                    onSortChange={setSort}
+                  />
+                )}
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+                {error !== null && (
+                  <div role="alert" className="mx-4 mb-3 rounded-xl border border-danger/40 p-3 text-[14px]">
+                    <p className="flex items-center gap-1.5 font-semibold text-danger">
+                      <Icon name="alert" size={17} />
+                      {error instanceof ApiError && error.code === "NETWORK"
+                        ? "Sem conexão com o servidor do EiTanol."
+                        : "Não foi possível carregar os postos."}
+                    </p>
                     <button
                       type="button"
-                      onClick={() => setAreaDialogOpen(true)}
-                      className="h-11 border border-ink px-4 font-medium hover:bg-ink hover:text-paper"
+                      onClick={() => setRetry((n) => n + 1)}
+                      className="mt-2 h-10 rounded-xl bg-surface-2 px-4 font-semibold hover:bg-line"
                     >
-                      Escolher área
+                      Tentar novamente
                     </button>
                   </div>
-                </div>
-              )}
-              {stations.length > 0 && (
-                <div className={loading ? "opacity-50" : undefined} aria-busy={loading}>
-                  <StationList
-                    stations={stations}
-                    fuel={fuel}
-                    selectedId={selectedId}
-                    focusSelected={returnFocus}
-                    onSelect={(id) => {
-                      setReturnFocus(false);
-                      select(id);
-                    }}
-                    onHighlight={setHighlightedId}
-                  />
-                </div>
-              )}
+                )}
+                {!loading && !error && stations.length === 0 && (
+                  <div className="mx-4 flex flex-col items-center rounded-2xl bg-surface-2 p-5 text-center text-[14px]">
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface text-muted">
+                      <Icon name="pin" size={22} />
+                    </span>
+                    <p className="mt-2 text-[15px] font-bold">Nenhum posto com localização conhecida nesta área.</p>
+                    <p className="mt-1 text-muted">
+                      Ainda não há dados de postos para {area.label}. Amplie o raio ou escolha outra área.
+                    </p>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      {nextRadius && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRadiusMeters(nextRadius);
+                            setFitSeq((n) => n + 1);
+                          }}
+                          className="h-10 rounded-xl bg-primary px-4 font-semibold text-primary-ink"
+                        >
+                          Ampliar para {nextRadius / 1000} km
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setAreaDialogOpen(true)}
+                        className="h-10 rounded-xl bg-surface px-4 font-semibold hover:bg-line"
+                      >
+                        Escolher área
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {stations.length > 0 && (
+                  <div className={loading ? "opacity-50" : undefined} aria-busy={loading}>
+                    <StationList
+                      stations={stations}
+                      fuel={fuel}
+                      selectedId={selectedId}
+                      bestId={bestId}
+                      focusSelected={returnFocus}
+                      onSelect={(id) => {
+                        setReturnFocus(false);
+                        select(id);
+                      }}
+                      onHighlight={setHighlightedId}
+                    />
+                  </div>
+                )}
+              </div>
             </>
           )}
-        </div>
-      </aside>
+        </aside>
+      </div>
+
+      {/* ---------- Desktop: detalhes em painel proprio, a lista continua visivel ---------- */}
+      {isDesktop && detailsOpen && (
+        <section
+          aria-label="Detalhes do posto"
+          className="absolute top-4 right-4 bottom-4 z-30 w-[408px] overflow-y-auto overscroll-contain rounded-[20px] border border-edge bg-surface px-4 pt-3 shadow-float"
+        >
+          {details}
+        </section>
+      )}
+
+      {/* ---------- Celular: navegacao principal (so o que existe) ---------- */}
+      <nav
+        ref={navRef}
+        aria-label="Navegação principal"
+        className="absolute inset-x-0 bottom-0 z-40 grid h-(--nav-h) grid-cols-2 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        {(
+          [
+            ["map", "Mapa", "map", sheet !== "full"],
+            ["list", "Lista", "list", sheet === "full"],
+          ] as const
+        ).map(([id, label, icon, active]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active}
+            disabled={id === "map" && mapUnavailable}
+            onClick={() => {
+              setDragHeight(null);
+              if (id === "map") setSheet("peek");
+              else {
+                setSheet("full");
+                if (detailsOpen) setView("list");
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold disabled:opacity-50 ${
+              active ? "text-primary" : "text-muted"
+            }`}
+          >
+            <Icon name={icon} size={22} />
+            {label}
+          </button>
+        ))}
+      </nav>
 
       <AreaDialog
         open={areaDialogOpen}

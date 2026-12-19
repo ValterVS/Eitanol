@@ -9,6 +9,16 @@ export const FUEL_LABELS: Record<FuelType, string> = {
   CNG: "GNV",
 };
 
+/** Rotulos curtos para os seletores de combustivel (o nome completo vai no aria-label). */
+export const FUEL_SHORT_LABELS: Record<FuelType, string> = {
+  GASOLINE_REGULAR: "Gasolina",
+  GASOLINE_ADDITIVATED: "Aditivada",
+  ETHANOL: "Etanol",
+  DIESEL: "Diesel",
+  DIESEL_S10: "S10",
+  CNG: "GNV",
+};
+
 export const SOURCE_LABELS: Record<PriceSource, string> = {
   ANP: "ANP",
   SEFAZ_NFCE: "NFC-e",
@@ -37,6 +47,15 @@ export const UNIT_LABELS: Record<PriceUnit, string> = {
 /** Preco de bomba com 3 casas, no formato brasileiro: 5.899 -> "5,899". */
 export function formatPrice(value: number): string {
   return value.toFixed(3).replace(".", ",");
+}
+
+/**
+ * Preco dividido para exibicao no estilo do totem: "6,19" + "0". O ultimo
+ * digito so muda de tamanho; nada e arredondado nem omitido.
+ */
+export function priceParts(value: number): { main: string; last: string } {
+  const text = formatPrice(value);
+  return { main: text.slice(0, -1), last: text.slice(-1) };
 }
 
 /** Distancia em linha reta: "850 m", "1,4 km", "12 km". */

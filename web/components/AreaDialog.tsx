@@ -23,7 +23,7 @@ export function AreaDialog(props: { open: boolean; onClose: () => void; onChoose
       ref={ref}
       onClose={props.onClose}
       aria-labelledby="area-dialog-title"
-      className="m-auto w-[min(92vw,420px)] border border-ink bg-paper p-0 text-ink backdrop:bg-ink/40"
+      className="m-auto w-[min(92vw,420px)] rounded-[20px] border border-edge bg-surface p-0 text-ink shadow-float backdrop:bg-black/45"
     >
       <form
         method="dialog"
@@ -33,19 +33,18 @@ export function AreaDialog(props: { open: boolean; onClose: () => void; onChoose
           if (area) props.onChoose(area);
         }}
       >
-        <h2 id="area-dialog-title" className="text-[20px] font-bold">
+        <h2 id="area-dialog-title" className="text-[20px] font-extrabold">
           Escolher área da busca
         </h2>
-        <p className="mt-1 text-[14px] text-ink-2">
-          A busca parte do centro aproximado da cidade. Você também pode arrastar o mapa e tocar em
-          “Buscar nesta área”.
+        <p className="mt-1 text-[14px] text-muted">
+          A busca parte do centro aproximado da cidade. Você também pode arrastar o mapa e tocar em “Buscar nesta área”.
         </p>
         <label className="mt-4 block">
-          <span className="section-label">Cidade</span>
+          <span className="text-[14px] font-semibold">Cidade</span>
           <select
             value={areaId}
             onChange={(e) => setAreaId(e.target.value)}
-            className="mt-1 h-12 w-full rounded-[3px] border border-ink bg-surface px-3 text-[16px]"
+            className="mt-1 h-12 w-full rounded-xl border border-line bg-surface px-3 text-[16px]"
           >
             {CAPITAL_AREAS.map((area) => (
               <option key={area.id} value={area.id}>
@@ -55,14 +54,10 @@ export function AreaDialog(props: { open: boolean; onClose: () => void; onChoose
           </select>
         </label>
         <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={props.onClose}
-            className="h-11 border border-line px-4 text-[15px] font-medium hover:border-ink"
-          >
+          <button type="button" onClick={props.onClose} className="h-11 rounded-xl px-4 text-[15px] font-semibold hover:bg-surface-2">
             Cancelar
           </button>
-          <button type="submit" className="h-11 bg-ink px-4 text-[15px] font-medium text-paper hover:bg-ink-2">
+          <button type="submit" className="h-11 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-ink">
             Buscar nesta cidade
           </button>
         </div>

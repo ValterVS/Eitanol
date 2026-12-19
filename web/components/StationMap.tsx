@@ -5,6 +5,10 @@ import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { NearbyStation } from "@/lib/api/types";
 import { formatPrice, FUEL_LABELS } from "@/lib/format";
 import { circlePolygon } from "@/lib/geo/circle";
+import { applyMapPalette, MAP_PALETTES } from "@/lib/map/palette";
+import type { Theme } from "@/lib/theme-config";
+import { iconSvg } from "./Icons";
+import { priceHtml } from "./Price";
 
 /**
  * Mapa (MapLibre GL JS) com os postos encontrados.
@@ -29,6 +33,10 @@ export interface StationMapProps {
   stations: NearbyStation[];
   selectedId: string | null;
   highlightedId: string | null;
+  /** Menor preco recente dos resultados (marcador em ambar). */
+  bestId: string | null;
+  /** Tema da interface: o mapa e recolorido para acompanhar. */
+  theme: Theme;
   center: { latitude: number; longitude: number };
   radiusMeters: number;
   userLocation: { latitude: number; longitude: number } | null;
@@ -128,24 +136,25 @@ export function StationMap(props: StationMapProps) {
           propsRef.current.onUnavailable("style");
         }
       });
+      // Recolore assim que o estilo chega, antes dos tiles: sem flash de mapa claro no tema escuro.
+      map.on("style.load", () => applyMapPalette(map, MAP_PALETTES[propsRef.current.theme]));
       map.on("load", () => {
         loaded = true;
         readyRef.current = true;
-        // Aproxima o fundo do mapa do off-white da marca.
-        if (map.getLayer("background")) map.setPaintProperty("background", "background-color", "#efebe0");
         map.addSource("search-radius", { type: "geojson", data: circlePolygon(center.latitude, center.longitude, radiusMeters) });
         map.addLayer({
           id: "search-radius-fill",
           type: "fill",
           source: "search-radius",
-          paint: { "fill-color": "#181a17", "fill-opacity": 0.035 },
+          paint: { "fill-color": MAP_PALETTES.light.radius, "fill-opacity": MAP_PALETTES.light.radiusOpacity },
         });
         map.addLayer({
           id: "search-radius-line",
           type: "line",
           source: "search-radius",
-          paint: { "line-color": "#181a17", "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.6 },
+          paint: { "line-color": MAP_PALETTES.light.radius, "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.7 },
         });
+        applyMapPalette(map, MAP_PALETTES[propsRef.current.theme]);
         syncRadius();
         syncMarkers();
         syncUser();
@@ -191,7 +200,7 @@ export function StationMap(props: StationMapProps) {
     const map = mapRef.current;
     const lib = libRef.current;
     if (!map || !lib || !readyRef.current) return;
-    const { stations, selectedId, highlightedId } = propsRef.current;
+    const { stations, selectedId, highlightedId, bestId } = propsRef.current;
     const markers = markersRef.current;
     const ids = new Set(stations.map((s) => s.id));
     for (const [id, entry] of markers) {
@@ -211,7 +220,7 @@ export function StationMap(props: StationMapProps) {
           event.stopPropagation();
           propsRef.current.onSelect(station.id);
         });
-        const marker = new lib.Marker({ element: el, anchor: "bottom", offset: [0, -6] })
+        const marker = new lib.Marker({ element: el, anchor: "bottom" })
           .setLngLat([station.location.longitude, station.location.latitude])
           .addTo(map);
         entry = { marker, el };
@@ -220,19 +229,26 @@ export function StationMap(props: StationMapProps) {
       const { el, marker } = entry;
       marker.setLngLat([station.location.longitude, station.location.latitude]);
       const price = station.price;
-      el.textContent = price ? formatPrice(price.price) : "—";
+      const selected = station.id === selectedId;
+      const best = !!price && !price.stale && station.id === bestId;
+      // Bomba = posto com preco; ambar + seta = menor preco recente; relogio = desatualizado.
+      const icon = !price ? "pump" : price.stale ? "clock" : best ? "savings" : "pump";
+      el.innerHTML =
+        `<span class="pin-body"><span class="pin-ico">${iconSvg(icon, selected ? 18 : price ? 15 : 13)}</span>` +
+        `<span class="pin-val">${price ? priceHtml(price.price) : "—"}</span></span><span class="pin-tail"></span>`;
       el.dataset.price = price ? "known" : "none";
       el.dataset.stale = String(!!price?.stale);
+      el.dataset.best = String(best);
       el.dataset.selected = String(station.id === selectedId);
       el.dataset.highlight = String(station.id === highlightedId);
       // Ordem de empilhamento: selecionado > destacado > com preco > sem preco,
       // para que um pino sem preco nunca encubra um preco.
-      el.style.zIndex = station.id === selectedId ? "4" : station.id === highlightedId ? "3" : price ? "2" : "1";
+      el.style.zIndex = selected ? "5" : station.id === highlightedId ? "4" : best ? "3" : price ? "2" : "1";
       el.setAttribute(
         "aria-label",
         `${station.name}: ${
           price
-            ? `${FUEL_LABELS[price.fuelType]} R$ ${formatPrice(price.price)}${price.stale ? ", desatualizado" : ""}`
+            ? `${FUEL_LABELS[price.fuelType]} R$ ${formatPrice(price.price)}${price.stale ? ", desatualizado" : ""}${best ? ", menor preço recente" : ""}`
             : "sem preço conhecido"
         }`,
       );
@@ -309,7 +325,11 @@ export function StationMap(props: StationMapProps) {
 
   const { stations, selectedId, highlightedId, userLocation, fitSeq, center, radiusMeters, resultsFresh } = props;
 
-  useEffect(syncMarkers, [stations, selectedId, highlightedId]);
+  useEffect(syncMarkers, [stations, selectedId, highlightedId, props.bestId]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && readyRef.current) applyMapPalette(map, MAP_PALETTES[props.theme]);
+  }, [props.theme]);
   useEffect(syncUser, [userLocation]);
   useEffect(syncRadius, [center.latitude, center.longitude, radiusMeters]);
   useEffect(() => {
@@ -343,7 +363,7 @@ export function StationMap(props: StationMapProps) {
   return (
     <div
       ref={containerRef}
-      className="h-full w-full"
+      className="h-full w-full bg-bg"
       role="region"
       aria-label="Mapa de postos. Use as setas para mover e + ou − para aproximar."
     />

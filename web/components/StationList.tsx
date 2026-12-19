@@ -2,13 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import type { FuelType, NearbyStation } from "@/lib/api/types";
-import { ClockIcon } from "./Icons";
-import { formatAge, formatDistance, formatPrice, FUEL_LABELS, SOURCE_LABELS, UNIT_LABELS } from "@/lib/format";
+import { formatAge, formatDistance, FUEL_LABELS, SOURCE_LABELS, UNIT_LABELS } from "@/lib/format";
+import { Icon } from "./Icons";
+import { Price } from "./Price";
 
 export function StationList(props: {
   stations: NearbyStation[];
   fuel: FuelType;
   selectedId: string | null;
+  /** Posto com o menor preco recente dos resultados (destaque em ambar). */
+  bestId: string | null;
   focusSelected: boolean;
   onSelect: (id: string) => void;
   onHighlight: (id: string | null) => void;
@@ -23,9 +26,10 @@ export function StationList(props: {
   }, [props.selectedId, props.focusSelected]);
 
   return (
-    <ul ref={listRef} aria-label="Postos encontrados" className="divide-y divide-line border-y border-line">
+    <ul ref={listRef} aria-label="Postos encontrados" className="space-y-0.5 px-1.5">
       {props.stations.map((station) => {
         const selected = station.id === props.selectedId;
+        const best = station.id === props.bestId;
         const price = station.price;
         return (
           <li key={station.id}>
@@ -38,48 +42,48 @@ export function StationList(props: {
               onMouseLeave={() => props.onHighlight(null)}
               onFocus={() => props.onHighlight(station.id)}
               onBlur={() => props.onHighlight(null)}
-              className={`grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-l-4 py-3 pr-4 pl-3 text-left ${
-                selected
-                  ? "border-signal bg-surface shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
-                  : "border-transparent hover:bg-surface"
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left ${
+                selected ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]" : best ? "bg-accent-soft" : "hover:bg-surface-2"
               }`}
             >
-              <span className="min-w-0">
-                <span className="block truncate text-[16px] font-medium">{station.name}</span>
-                <span className="block truncate text-[14px] text-ink-2">
-                  {station.addressLine ?? `${station.municipality} · ${station.state}`}
+              <span className="min-w-0 flex-1">
+                {best && (
+                  <span className="mb-0.5 flex items-center gap-1 text-[12.5px] font-semibold text-accent-text">
+                    <Icon name="savings" size={14} /> Menor preço recente
+                  </span>
+                )}
+                <span className="block truncate text-[16px] font-semibold">{station.name}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="straight" size={13} />
+                    {formatDistance(station.straightLineDistanceMeters)} em linha reta
+                  </span>
+                  {price &&
+                    (price.stale ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-stale">
+                        <Icon name="clock" size={13} /> Desatualizado, {formatAge(price.observedAt)}, {SOURCE_LABELS[price.source]}
+                      </span>
+                    ) : (
+                      <span>
+                        {formatAge(price.observedAt)}, {SOURCE_LABELS[price.source]}
+                      </span>
+                    ))}
                 </span>
               </span>
-              <span className="text-right">
+              <span className="shrink-0 text-right">
                 {price ? (
                   <>
-                    <span
-                      className={`flex items-center justify-end gap-1 text-[20px] leading-6 font-bold tabular-nums ${
-                        price.stale ? "text-stale" : ""
+                    <Price
+                      value={price.price}
+                      className={`inline-block text-[21px] leading-none font-bold ${
+                        price.stale ? "rounded-lg border-[1.5px] border-dashed border-stale px-1.5 py-1 text-stale" : ""
                       }`}
-                    >
-                      {price.stale && <ClockIcon width={16} height={16} strokeLinecap="round" />}
-                      {formatPrice(price.price)}
-                    </span>
-                    <span className="block text-[12px] text-ink-3">R$ {UNIT_LABELS[price.unit]}</span>
+                    />
+                    <span className="mt-1 block text-[11.5px] text-muted">R${UNIT_LABELS[price.unit]}</span>
                   </>
                 ) : (
-                  <>
-                    <span className="block text-[20px] leading-6 font-bold text-ink-3" aria-hidden="true">
-                      —
-                    </span>
-                    <span className="block max-w-24 text-[12px] leading-4 text-ink-3">
-                      Sem preço de {FUEL_LABELS[props.fuel]}
-                    </span>
-                  </>
-                )}
-              </span>
-              <span className="col-span-2 flex flex-wrap gap-x-3 text-[13px] text-ink-2">
-                <span>{formatDistance(station.straightLineDistanceMeters)} em linha reta</span>
-                {price && (
-                  <span className={price.stale ? "font-medium text-stale" : ""}>
-                    {price.stale ? "Desatualizado · " : ""}
-                    {formatAge(price.observedAt)} · {SOURCE_LABELS[price.source]}
+                  <span className="text-[14px] text-muted">
+                    Sem preço<span className="sr-only"> de {FUEL_LABELS[props.fuel]}</span>
                   </span>
                 )}
               </span>
