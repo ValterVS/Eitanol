@@ -1,21 +1,103 @@
 @import "tailwindcss";
 
-/* Tokens da direcao Road Utility - ver docs/design/road-utility.md */
-@theme {
-  --color-paper: #f5f2e9;
-  --color-surface: #fbfaf5;
-  --color-ink: #181a17;
-  --color-ink-2: #4a4c46;
-  --color-ink-3: #6b6d66;
-  --color-line: #d8d3c4;
-  --color-signal: #f2c94c;
-  --color-stale: #8a5a00;
-  --color-danger: #a3261b;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-}
+/* Identidade Smart Fuel Mobility - ver docs/design/smart-fuel-mobility.md.
+   Tokens por tema em variaveis CSS; o tema vem de <html data-theme>,
+   definido antes da primeira pintura (lib/theme.ts). */
 
 :root {
-  --sheet-peek: calc(248px + env(safe-area-inset-bottom));
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --surface-2: #eef1ef;
+  --ink: #121a17;
+  --muted: #56635e;
+  --line: #dde3e0;
+  --edge: rgb(18 26 23 / 0.1);
+  --primary: #0a7f4f;
+  --primary-ink: #ffffff;
+  --primary-soft: #e3f2ea;
+  --accent: #ffc233;
+  --accent-ink: #1f1600;
+  --accent-soft: #fff4d1;
+  --accent-text: #865800;
+  --stale: #66706b;
+  --down: #0a7f4f;
+  --up: #c2372b;
+  --danger: #b3261e;
+  --totem: #131b1e;
+  --totem-line: #131b1e;
+  --totem-ink: #f1f4f2;
+  --totem-muted: #9aa6a1;
+  --totem-digit: #ffc233;
+  --totem-sel: #34c784;
+  --brand-tile: #0a7f4f;
+  --float: 0 1px 2px rgb(18 26 23 / 0.06), 0 6px 20px rgb(18 26 23 / 0.1);
+  --focus-ring: #0a7f4f;
+  --nav-h: calc(60px + env(safe-area-inset-bottom));
+  /* Altura do painel recolhido no celular; manter em sincronia com PEEK_PX (FuelFinder). */
+  --sheet-peek: 200px;
+  color-scheme: light;
+}
+
+/* Tema escuro: grafite, nao uma inversao do claro. Contornos substituem a
+   sombra (que some no escuro); o totem fica mais escuro que a superficie. */
+[data-theme="dark"] {
+  --bg: #0d1316;
+  --surface: #151d21;
+  --surface-2: #1d272c;
+  --ink: #ecf1ef;
+  --muted: #97a5a0;
+  --line: #27333a;
+  --edge: #34434b;
+  --primary: #34c784;
+  --primary-ink: #04210f;
+  --primary-soft: #11372a;
+  --accent: #ffc233;
+  --accent-ink: #1f1600;
+  --accent-soft: #33290e;
+  --accent-text: #ffcb52;
+  --stale: #a3aea9;
+  --down: #34c784;
+  --up: #ff8a7a;
+  --danger: #ff8a80;
+  --totem: #090d0f;
+  --totem-line: #2a363d;
+  --totem-ink: #ecf1ef;
+  --totem-muted: #8e9b96;
+  --totem-digit: #ffc233;
+  --totem-sel: #34c784;
+  --brand-tile: #0e8f5a;
+  --float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+  --focus-ring: #34c784;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-stale: var(--stale);
+  --color-down: var(--down);
+  --color-up: var(--up);
+  --color-danger: var(--danger);
+  --color-totem: var(--totem);
+  --color-totem-line: var(--totem-line);
+  --color-totem-ink: var(--totem-ink);
+  --color-totem-muted: var(--totem-muted);
+  --color-totem-digit: var(--totem-digit);
+  --color-totem-sel: var(--totem-sel);
+  --shadow-float: var(--float);
+  --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
 }
 
 html,
@@ -24,26 +106,28 @@ body {
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Foco sempre visivel, com o amarelo da marca sobre contorno grafite. */
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 6px var(--color-signal);
 }
 
-.section-label {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-ink-2);
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Terceira casa decimal: um pouco menor, mesma linha de base e mesmo peso.
+   Nao e sobrescrita (o "0" sobrescrito parecia o simbolo de grau) e fica
+   acima da altura das minusculas (abaixo disso o "0" parecia um "o"). */
+.price-last {
+  font-size: 0.86em;
+  margin-left: 0.02em;
 }
 
 .scrollbar-none {
@@ -53,7 +137,20 @@ body {
   display: none;
 }
 
-/* Painel inferior (mobile): altura animada entre os tres estados. */
+/* Combustiveis rolam na horizontal no celular: a borda direita esmaece
+   para indicar que ha mais opcoes. */
+.fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+/* Icone do botao de tema: definido pelo atributo do <html> (vale antes da
+   hidratacao). Mostra o tema de destino. */
+[data-theme="dark"] .theme-icon-moon,
+:root:not([data-theme="dark"]) .theme-icon-sun {
+  display: none;
+}
+
+/* Painel inferior (celular): altura animada entre os tres estados. */
 .sheet {
   transition: height 220ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -61,113 +158,146 @@ body {
   transition: none;
 }
 
-/* Pinos de preco no mapa (elementos HTML dos marcadores do MapLibre). */
+/* ---------- Marcadores do mapa (elementos HTML do MapLibre) ----------
+   O botao e o elemento do marcador: o MapLibre o posiciona com
+   position:absolute (.maplibregl-marker). Estados distinguiveis sem cor:
+   recente = etiqueta com bomba; menor preco recente = ambar + seta;
+   desatualizado = tracejado + relogio; sem preco = menor, com "—";
+   selecionado = maior, verde, com anel. */
 .price-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pin-body {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  height: 30px;
-  padding: 0 8px;
-  border: 2px solid var(--color-ink);
-  border-radius: 3px;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font: 700 14px/1 var(--font-sans);
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px 0 3px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font: 700 15px/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgb(24 26 23 / 0.35);
-  /* Sem "position" aqui: o MapLibre posiciona o marcador com position:absolute
-     (.maplibregl-marker), que tambem serve de referencia para o ::after. */
+  white-space: nowrap;
 }
-.price-pin::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 10px;
-  height: 10px;
-  background: inherit;
-  border-right: 2px solid var(--color-ink);
-  border-bottom: 2px solid var(--color-ink);
-  transform: translateX(-50%) rotate(45deg);
-  z-index: -1;
+.pin-ico {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-ink);
 }
-/* Estados distinguiveis sem depender de cor:
-   recente     = bloco grafite cheio;
-   desatualizado = contorno tracejado + icone de relogio;
-   sem preco   = pino menor, claro, com "—" (fica por baixo dos demais);
-   selecionado = maior, amarelo, com anel duplo grafite. */
-.price-pin[data-price="none"] {
-  min-width: 32px;
-  height: 24px;
-  padding: 0 6px;
-  border-width: 1.5px;
-  border-color: var(--color-ink-3);
-  background: var(--color-surface);
-  color: var(--color-ink-3);
-  font-size: 13px;
-  box-shadow: 0 1px 2px rgb(24 26 23 / 0.2);
-}
-.price-pin[data-price="none"]::after {
-  width: 8px;
-  height: 8px;
-  bottom: -5px;
-  border-width: 0 1.5px 1.5px 0;
-  border-color: var(--color-ink-3);
-}
-.price-pin[data-stale="true"] {
-  background: var(--color-surface);
-  color: var(--color-stale);
-  border-style: dashed;
-}
-.price-pin[data-stale="true"]::before {
-  content: "";
+.pin-tail {
   width: 12px;
-  height: 12px;
-  margin-right: 4px;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.5'/%3E%3Cpath d='M8 4.5V8l2.5 1.5'/%3E%3C/svg%3E")
-    center / contain no-repeat;
+  height: 7px;
+  margin-top: -1px;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
-.price-pin[data-highlight="true"] {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 1px;
+.price-pin[data-best="true"] .pin-body {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
-.price-pin[data-selected="true"] {
-  min-width: 52px;
-  height: 38px;
-  padding: 0 10px;
-  border-width: 2px;
-  border-color: var(--color-ink);
-  background: var(--color-signal);
-  color: var(--color-ink);
-  font-size: 17px;
+.price-pin[data-best="true"] .pin-ico {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+.price-pin[data-best="true"] .pin-tail {
+  background: var(--accent);
+}
+.price-pin[data-stale="true"] .pin-body {
+  border: 1.5px dashed var(--stale);
+  color: var(--stale);
+}
+.price-pin[data-stale="true"] .pin-ico {
+  background: var(--surface-2);
+  color: var(--stale);
+}
+.price-pin[data-price="none"] .pin-body {
+  height: 26px;
+  padding: 0 7px 0 2px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.price-pin[data-price="none"] .pin-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.price-pin[data-highlight="true"] .pin-body {
   box-shadow:
-    0 0 0 3px var(--color-paper),
-    0 0 0 5px var(--color-ink),
-    0 2px 6px rgb(24 26 23 / 0.35);
+    0 0 0 3px var(--primary),
+    var(--float);
 }
-.price-pin[data-selected="true"]::after {
-  width: 10px;
-  height: 10px;
-  bottom: -7px;
-  border-width: 0 2px 2px 0;
-  border-color: var(--color-ink);
+.price-pin[data-selected="true"] .pin-body {
+  height: 40px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 18px;
+  box-shadow:
+    0 0 0 3px var(--surface),
+    var(--float);
+}
+.price-pin[data-selected="true"] .pin-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--primary-ink);
+  color: var(--primary);
+}
+.price-pin[data-selected="true"] .pin-tail {
+  width: 14px;
+  height: 8px;
+  margin-top: 2px;
+  background: var(--primary);
 }
 
 .user-dot {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #1f5fbf;
+  background: #1f6fe0;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 2px rgb(24 26 23 / 0.35);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.3);
 }
 
+/* Controles e atribuicao do mapa no tema (a atribuicao segue visivel). */
 .maplibregl-ctrl-attrib {
   font-family: var(--font-sans);
   font-size: 11px;
+}
+[data-theme="dark"] .maplibregl-ctrl-group,
+[data-theme="dark"] .maplibregl-ctrl-attrib {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+}
+[data-theme="dark"] .maplibregl-ctrl-icon,
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -180,11 +310,11 @@ body {
   }
 }
 
-/* No mobile/tablet o mapa ocupa a tela inteira atras do painel inferior:
-   atribuicao dos provedores e zoom ficam acima do painel recolhido. */
+/* No celular o mapa ocupa a tela atras do painel inferior e da navegacao:
+   atribuicao e zoom ficam acima do painel recolhido. */
 @media (max-width: 1023.98px) {
   .maplibregl-ctrl-bottom-right,
   .maplibregl-ctrl-bottom-left {
-    bottom: var(--sheet-peek);
+    bottom: calc(var(--sheet-peek) + var(--nav-h));
   }
 }
