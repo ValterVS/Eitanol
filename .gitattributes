@@ -1,0 +1,5 @@
+# Scripts executados em Linux/macOS/CI precisam de LF.
+backend/mvnw text eol=lf
+*.sh text eol=lf
+# Scripts Windows mantem CRLF.
+*.cmd text eol=crlf

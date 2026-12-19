@@ -1,7 +1,9 @@
 package dev.eitanol;
 
 import org.junit.jupiter.api.Test;
+import dev.eitanol.support.TestcontainersConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 /**
  * Teste de "context load": sobe todo o contexto do Spring (todos os beans)
@@ -9,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * simples, mas pega rapidamente erros de configuracao/injecao de dependencia.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class EitanolApplicationTests {
 
     @Test

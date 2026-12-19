@@ -8,9 +8,12 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-eitanol}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eitanol}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - eitanol_db_data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images expect the mount at /var/lib/postgresql (data
+      # goes to /var/lib/postgresql/18/docker). Mounting /var/lib/postgresql/data,
+      # as before, makes the container refuse to start.
+      - eitanol_pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eitanol} -d ${POSTGRES_DB:-eitanol}"]
       interval: 5s
@@ -18,4 +21,4 @@ services:
       retries: 10
 
 volumes:
-  eitanol_db_data:
+  eitanol_pgdata:

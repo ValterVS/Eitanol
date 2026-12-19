@@ -1,25 +1,25 @@
 # Roadmap — EiTanol
 
-Este roadmap é uma direção geral, não uma ordem absolutamente imutável. Cada etapa só começa depois que a anterior está concluída e validada.
+Uma etapa por vez; a seguinte só começa após validação do responsável pelo projeto. O andamento detalhado fica em [`progress.md`](../progress.md).
+
+Este roadmap substitui o plano original de 17 etapas (fundação → produção). As etapas antigas 0–7 (fundação, domínio, banco, geolocalização, API de busca, frontend) foram consolidadas na Etapa 01.
 
 | Etapa | Nome | Objetivo |
 |---|---|---|
-| 0 | Fundação | Repositório, documentação, backend/frontend mínimos, Docker Compose, health check. **(concluída)** |
-| 1 | Modelagem do domínio | Conceitos iniciais: `Station`, `FuelType`, `PriceObservation`, `PriceSource`. |
-| 2 | Banco | Migrations (Flyway), PostGIS, constraints, índices, relacionamentos. |
-| 3 | Integração ANP | Consumir dados oficiais, importar postos, normalizar dados, evitar duplicidade. |
-| 4 | Geolocalização | Busca de postos próximos usando PostGIS. |
-| 5 | Preços | Importar e armazenar observações de preço. |
-| 6 | API de busca | Endpoints de consulta, ex.: `GET /api/v1/stations/nearby`. |
-| 7 | Frontend | Mapa e lista de postos. |
-| 8 | Ranking | Menor preço, mais próximo, mais recente, melhor custo-benefício. |
-| 9 | Usuários | Autenticação, favoritos, perfil. |
-| 10 | Veículos | Cadastro de veículos, consumo médio, custo por km. |
-| 11 | Preços colaborativos | Usuários confirmam/reportam preços. |
-| 12 | Postos parceiros | Reivindicação de estabelecimento, conta empresarial. |
-| 13 | Painel B2B | Gerenciamento e analytics para postos parceiros. |
-| 14 | Notificações | Alertas relacionados a preço e localização. |
-| 15 | Mobile | React Native + Expo. |
-| 16 | Produção | Cloud, CI/CD, observabilidade, escalabilidade, segurança. |
+| 01 | Retomada e núcleo funcional web | Domínio persistido (Flyway + PostGIS), API de busca por proximidade com filtros e ordenação, interface web mobile-first e desktop com mapa, lista e detalhes, geolocalização do navegador, dados de demonstração identificados, testes e CI. **(implementada, aguardando validação)** |
+| 02 | Ingestão de dados reais e preços | Importar postos e preços de fontes legais e documentadas (ANP primeiro): normalização, deduplicação por CNPJ, coordenadas com qualidade explícita, rotina de importação idempotente, `PriceProvider` por fonte. |
+| 03 | Inteligência para abastecimento | Custo-benefício considerando distância e consumo, comparação etanol × gasolina, conciliação entre fontes, distância rodoviária (se houver provedor adequado). |
+| 04 | Comunidade e área pessoal | Autenticação, favoritos, veículos, confirmação/reporte colaborativo de preços com moderação. |
+| 05 | Lançamento web e PWA | Implantação em produção com HTTPS, PWA instalável, observabilidade, política de privacidade, limites de uso dos provedores de mapa. |
 
-O estado detalhado de cada etapa (o que já foi feito, o que está em andamento) fica em [`progress.md`](../progress.md), não aqui — este arquivo descreve o plano, não o andamento.
+## Requisitos obrigatórios já definidos
+
+**Etapa 02 — agrupamento de marcadores no mapa.** Com dados reais, a densidade de postos em áreas urbanas torna a sobreposição de pinos inevitável. Na Etapa 01 ela foi apenas mitigada: o selecionado e o destacado ficam por cima, e postos sem preço ficam por baixo dos que têm preço. A Etapa 02 deve:
+
+- Agrupar pinos próximos em zoom baixo, exibindo a quantidade e o menor preço do grupo; tocar/clicar no grupo aproxima o mapa até separá-los.
+- Preservar a sincronização lista ↔ mapa ↔ detalhes (um posto selecionado dentro de um grupo deve ficar visível).
+- Manter a lista como caminho acessível completo (o mapa não é a única forma de chegar a um posto).
+- Escolher entre o agrupamento nativo do MapLibre (fonte GeoJSON com `cluster: true`, renderizada em camadas) e o agrupamento dos marcadores HTML atuais, justificando a decisão em ADR.
+- Cobrir com testes e-2-e e revisão visual com dados reais.
+
+Depois da Etapa 05 (sem ordem definida): postos parceiros e painel B2B, notificações, apps Android/iOS (consumindo a mesma API), integração SEFAZ/NFC-e somente mediante autorização.

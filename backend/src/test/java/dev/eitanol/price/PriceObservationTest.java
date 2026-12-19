@@ -23,6 +23,7 @@ class PriceObservationTest {
                 stationId,
                 FuelType.GASOLINE_REGULAR,
                 new BigDecimal("5.89"),
+                PriceUnit.LITER,
                 PriceSource.ANP,
                 observedAt,
                 receivedAt,
@@ -32,6 +33,7 @@ class PriceObservationTest {
         assertEquals(stationId, observation.getStationId());
         assertEquals(FuelType.GASOLINE_REGULAR, observation.getFuelType());
         assertEquals(new BigDecimal("5.89"), observation.getPrice());
+        assertEquals(PriceUnit.LITER, observation.getUnit());
         assertEquals(PriceSource.ANP, observation.getSource());
         assertEquals(observedAt, observation.getObservedAt());
         assertEquals(receivedAt, observation.getReceivedAt());
@@ -51,14 +53,14 @@ class PriceObservationTest {
     @Test
     void rejeitaFuelTypeNulo() {
         assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
-                UUID.randomUUID(), stationId, null, new BigDecimal("5.89"),
+                UUID.randomUUID(), stationId, null, new BigDecimal("5.89"), PriceUnit.LITER,
                 PriceSource.ANP, observedAt, receivedAt, PriceConfidence.HIGH));
     }
 
     @Test
     void rejeitaSourceNulo() {
         assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
-                UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, new BigDecimal("5.89"),
+                UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, new BigDecimal("5.89"), PriceUnit.LITER,
                 null, observedAt, receivedAt, PriceConfidence.HIGH));
     }
 
@@ -66,6 +68,7 @@ class PriceObservationTest {
     void rejeitaStationIdNulo() {
         assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
                 UUID.randomUUID(), null, FuelType.GASOLINE_REGULAR, new BigDecimal("5.89"),
+                PriceUnit.LITER,
                 PriceSource.ANP, observedAt, receivedAt, PriceConfidence.HIGH));
     }
 
@@ -73,6 +76,7 @@ class PriceObservationTest {
     void rejeitaConfidenceNulo() {
         assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
                 UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, new BigDecimal("5.89"),
+                PriceUnit.LITER,
                 PriceSource.ANP, observedAt, receivedAt, null));
     }
 
@@ -82,12 +86,33 @@ class PriceObservationTest {
 
         assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
                 UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, new BigDecimal("5.89"),
+                PriceUnit.LITER,
                 PriceSource.ANP, observedAt, recebidoAntesDeObservado, PriceConfidence.HIGH));
     }
 
     private void newObservation(BigDecimal price) {
         new PriceObservation(
-                UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, price,
+                UUID.randomUUID(), stationId, FuelType.GASOLINE_REGULAR, price, PriceUnit.LITER,
                 PriceSource.ANP, observedAt, receivedAt, PriceConfidence.HIGH);
+    }
+
+    @Test
+    void rejeitaMaisDeTresCasasDecimais() {
+        assertThrows(IllegalArgumentException.class, () -> newObservation(new BigDecimal("5.8999")));
+    }
+
+    @Test
+    void aceitaTresCasasDecimais() {
+        newObservation(new BigDecimal("5.899"));
+    }
+
+    @Test
+    void rejeitaUnidadeIncompativelComCombustivel() {
+        assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
+                UUID.randomUUID(), stationId, FuelType.CNG, new BigDecimal("4.99"), PriceUnit.LITER,
+                PriceSource.ANP, observedAt, receivedAt, PriceConfidence.HIGH));
+        assertThrows(IllegalArgumentException.class, () -> new PriceObservation(
+                UUID.randomUUID(), stationId, FuelType.ETHANOL, new BigDecimal("3.99"), PriceUnit.CUBIC_METER,
+                PriceSource.ANP, observedAt, receivedAt, PriceConfidence.HIGH));
     }
 }

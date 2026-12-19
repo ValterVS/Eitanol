@@ -2,84 +2,94 @@
 
 > EiTanol — descubra onde realmente compensa abastecer.
 
-## O que é o EiTanol
+Plataforma brasileira de inteligência para abastecimento: ajuda o motorista a decidir onde abastecer considerando preço, distância e, nas próximas etapas, consumo do veículo e confiabilidade de cada informação.
 
-EiTanol é uma plataforma de comparação e inteligência de preços de combustíveis. A ideia central não é apenas listar postos, mas ajudar o motorista a responder a pergunta "onde realmente compensa abastecer?", levando em conta preço, distância e, no futuro, o consumo real do veículo.
-
-## Problema
-
-Hoje é comum um mesmo motorista abastecer sempre no mesmo posto por hábito, sem saber se um posto um pouco mais distante compensaria pelo preço menor. As informações de preço de combustível estão espalhadas, desatualizadas ou dependem de uma única fonte. O EiTanol nasce para agregar múltiplas fontes de preço e transformar isso em decisões simples para quem dirige.
-
-## Visão de produto
-
-No curto prazo, o EiTanol permite localizar postos, consultar preços por tipo de combustível e comparar essas opções. A visão de longo prazo é ser uma plataforma de inteligência para abastecimento: cálculo de custo-benefício considerando distância, comparação entre etanol e gasolina com base no consumo real do veículo, preços colaborativos confirmados pela comunidade, painel para postos parceiros e histórico/estatísticas de preço.
-
-Este é um projeto em construção incremental — cada etapa do roadmap adiciona uma capacidade nova sobre uma base sólida, sem pular etapas.
-
-## Stack
-
-**Backend:** Java 25 LTS, Spring Boot 4.x, Spring Web, Spring Data JPA (futuramente), Flyway (futuramente), PostgreSQL 18 + PostGIS.
-
-**Frontend web:** Next.js, React, TypeScript, Tailwind CSS.
-
-**Infraestrutura:** Docker e Docker Compose para o ambiente local; Git/GitHub para versionamento.
-
-A stack completa, incluindo itens que só entram quando houver necessidade real (Redis, observabilidade, mobile, etc.), está descrita em [`docs/architecture.md`](docs/architecture.md).
-
-## Arquitetura geral
-
-O EiTanol começa como um **monólito modular**: um único backend Spring Boot, organizado internamente em módulos de domínio bem definidos (station, fuel, price, location, user, vehicle, partner, contribution, integration), sem a complexidade operacional de microsserviços. Os detalhes e as decisões por trás dessa escolha estão documentados em [`docs/architecture.md`](docs/architecture.md) e nos [ADRs](docs/decisions/).
+![Desktop, tema claro](docs/design/screenshots/1366x768-light-details.jpg)
 
 ## Status atual
 
-🚧 **Etapa 0 — Fundação.** O repositório está estruturado como monorepo (`backend/`, `web/`, `docs/`, `infra/`), com uma aplicação Spring Boot mínima expondo um health check e uma página inicial em Next.js. Ainda não há modelagem de domínio, integração com a ANP, autenticação ou mapa — isso vem nas próximas etapas. Veja o estado detalhado em [`progress.md`](progress.md).
+**Etapa 01 — Retomada e núcleo funcional web** (consolidada; aguardando aprovação para a Etapa 02). O que existe hoje:
 
-## Como executar (fundação atual)
+- API (`/api/v1`) para buscar postos próximos (PostGIS), filtrar por combustível e raio, ordenar por distância ou menor preço, consultar detalhes e histórico de preços. Contrato em [`docs/api.md`](docs/api.md).
+- Interface web mobile-first e desktop: mapa (MapLibre), lista e detalhes sincronizados, localização pelo navegador e seleção manual de área.
+- Identidade visual oficial **Smart Fuel Mobility**, com temas claro e escuro (segue o sistema, alternância manual salva no navegador), favicon e ícones. A PWA ainda não está implementada (Etapa 05).
+- **Somente dados de demonstração** (fictícios, identificados na API e na interface). A importação de dados reais (ANP) é a Etapa 02.
 
-Pré-requisitos: Java 25, Node.js 20+, Docker e Docker Compose. Maven **não** precisa estar instalado globalmente — o backend usa o Maven Wrapper (`mvnw` / `mvnw.cmd`).
+Detalhes e pendências em [`progress.md`](progress.md).
 
-### 1. Subir o banco de dados
+## Stack
+
+- **Backend:** Java 25, Spring Boot 4.1, JdbcClient, Flyway, springdoc-openapi.
+- **Banco:** PostgreSQL 18 + PostGIS 3.6.
+- **Web:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, MapLibre GL JS 6.
+- **Testes:** JUnit + Testcontainers (PostGIS real), Vitest, Playwright.
+- **Infra:** Docker Compose (banco local), GitHub Actions.
+
+Arquitetura em [`docs/architecture.md`](docs/architecture.md); decisões em [`docs/decisions/`](docs/decisions/).
+
+## Como executar localmente
+
+Pré-requisitos: Java 25, Node.js 22+, Docker. Maven não precisa estar instalado (Maven Wrapper).
 
 ```bash
+# 1. Banco (porta 5433 em 127.0.0.1)
 cd infra
 cp .env.example .env
 docker compose up -d
-```
 
-### 2. Executar o backend
+# 2. Backend com dados de DEMONSTRAÇÃO (http://localhost:8080)
+cd ../backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo      # Linux/macOS/Git Bash
+mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=demo    # Windows
 
-```bash
-cd backend
-./mvnw spring-boot:run   # Linux/macOS/Git Bash
-mvnw.cmd spring-boot:run # Windows (cmd/PowerShell)
-```
-
-Teste o health check:
-
-```bash
-curl http://localhost:8080/api/v1/health
-```
-
-### 3. Executar o frontend
-
-```bash
-cd web
+# 3. Web (http://localhost:3000)
+cd ../web
 npm install
 npm run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000).
+Sem o perfil `demo`, o backend sobe com o banco vazio (nenhum dado fictício é carregado).
 
-## Roadmap resumido
+- Health check: `GET http://localhost:8080/api/v1/health`
+- OpenAPI: `http://localhost:8080/v3/api-docs` e `http://localhost:8080/swagger-ui.html`
 
-0. Fundação (atual) · 1. Modelagem do domínio · 2. Banco/migrations · 3. Integração ANP · 4. Geolocalização · 5. Preços · 6. API de busca · 7. Frontend (mapa/lista) · 8. Ranking · 9. Usuários · 10. Veículos · 11. Preços colaborativos · 12. Postos parceiros · 13. Painel B2B · 14. Notificações · 15. Mobile · 16. Produção.
+### Variáveis de ambiente
 
-Roadmap completo em [`docs/roadmap.md`](docs/roadmap.md).
+| Variável | Onde | Padrão |
+|---|---|---|
+| `EITANOL_DB_URL`, `EITANOL_DB_USER`, `EITANOL_DB_PASSWORD` | backend | banco local do Compose |
+| `EITANOL_API_URL` | web (build e start) | `http://localhost:8080` |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | web (build) | estilo público do OpenFreeMap |
+
+## Testes e validações
+
+```bash
+cd backend && ./mvnw verify       # domínio + integração com PostGIS (requer Docker)
+
+cd web
+npm run lint
+npm run typecheck
+npm test                          # Vitest
+npm run build
+npx playwright install chromium   # primeira vez
+npm run test:e2e                  # Playwright (desktop e mobile)
+node scripts/screenshots.mjs      # capturas reais nos dois temas (app em :3000 + backend demo)
+```
+
+## Produção: requisitos já conhecidos
+
+- **HTTPS é obrigatório**: navegadores só liberam a localização em contexto seguro.
+- Perfil `prod` no backend (desliga Swagger/OpenAPI); o perfil `demo` é recusado junto com `prod`.
+- Tiles do mapa: o OpenFreeMap é gratuito e sem chave, mas é infraestrutura comunitária. Antes do lançamento (Etapa 05), avaliar hospedagem própria ou plano adequado ao volume. As atribuições dos provedores devem permanecer visíveis.
+
+## Roadmap
+
+01 Retomada e núcleo funcional web · 02 Ingestão de dados reais e preços · 03 Inteligência para abastecimento · 04 Comunidade e área pessoal · 05 Lançamento web e PWA. Detalhes em [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Documentação
 
-- [`CLAUDE.md`](CLAUDE.md) — memória operacional do projeto para sessões de IA.
-- [`progress.md`](progress.md) — diário técnico de progresso.
-- [`docs/architecture.md`](docs/architecture.md) — arquitetura em detalhe.
-- [`docs/roadmap.md`](docs/roadmap.md) — roadmap completo.
-- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (ADRs).
+- [`CLAUDE.md`](CLAUDE.md) — instruções para agentes de IA.
+- [`progress.md`](progress.md) — diário técnico.
+- [`docs/architecture.md`](docs/architecture.md), [`docs/domain.md`](docs/domain.md), [`docs/api.md`](docs/api.md).
+- [`docs/design/smart-fuel-mobility.md`](docs/design/smart-fuel-mobility.md) — identidade visual oficial; capturas do app em [`docs/design/screenshots/`](docs/design/screenshots/); propostas avaliadas em [`docs/design/prototypes/`](docs/design/prototypes/).
+- [`docs/decisions/`](docs/decisions/) — ADRs.

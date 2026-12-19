@@ -23,3 +23,10 @@ yarn-error.log*
 # typescript
 next-env.d.ts
 *.tsbuildinfo
+
+# MapLibre worker copiado no predev/prebuild
+public/vendor/
+
+# Playwright
+test-results/
+playwright-report/

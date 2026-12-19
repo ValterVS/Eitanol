@@ -1,19 +1,320 @@
 @import "tailwindcss";
 
+/* Identidade Smart Fuel Mobility - ver docs/design/smart-fuel-mobility.md.
+   Tokens por tema em variaveis CSS; o tema vem de <html data-theme>,
+   definido antes da primeira pintura (lib/theme.ts). */
+
 :root {
-  --background: #f5f7f5;
-  --foreground: #14231b;
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --surface-2: #eef1ef;
+  --ink: #121a17;
+  --muted: #56635e;
+  --line: #dde3e0;
+  --edge: rgb(18 26 23 / 0.1);
+  --primary: #0a7f4f;
+  --primary-ink: #ffffff;
+  --primary-soft: #e3f2ea;
+  --accent: #ffc233;
+  --accent-ink: #1f1600;
+  --accent-soft: #fff4d1;
+  --accent-text: #865800;
+  --stale: #66706b;
+  --down: #0a7f4f;
+  --up: #c2372b;
+  --danger: #b3261e;
+  --totem: #131b1e;
+  --totem-line: #131b1e;
+  --totem-ink: #f1f4f2;
+  --totem-muted: #9aa6a1;
+  --totem-digit: #ffc233;
+  --totem-sel: #34c784;
+  --brand-tile: #0a7f4f;
+  --float: 0 1px 2px rgb(18 26 23 / 0.06), 0 6px 20px rgb(18 26 23 / 0.1);
+  --focus-ring: #0a7f4f;
+  --nav-h: calc(60px + env(safe-area-inset-bottom));
+  /* Altura do painel recolhido no celular; manter em sincronia com PEEK_PX (FuelFinder). */
+  --sheet-peek: 200px;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0e1512;
-    --foreground: #eef2ee;
-  }
+/* Tema escuro: grafite, nao uma inversao do claro. Contornos substituem a
+   sombra (que some no escuro); o totem fica mais escuro que a superficie. */
+[data-theme="dark"] {
+  --bg: #0d1316;
+  --surface: #151d21;
+  --surface-2: #1d272c;
+  --ink: #ecf1ef;
+  --muted: #97a5a0;
+  --line: #27333a;
+  --edge: #34434b;
+  --primary: #34c784;
+  --primary-ink: #04210f;
+  --primary-soft: #11372a;
+  --accent: #ffc233;
+  --accent-ink: #1f1600;
+  --accent-soft: #33290e;
+  --accent-text: #ffcb52;
+  --stale: #a3aea9;
+  --down: #34c784;
+  --up: #ff8a7a;
+  --danger: #ff8a80;
+  --totem: #090d0f;
+  --totem-line: #2a363d;
+  --totem-ink: #ecf1ef;
+  --totem-muted: #8e9b96;
+  --totem-digit: #ffc233;
+  --totem-sel: #34c784;
+  --brand-tile: #0e8f5a;
+  --float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45);
+  --focus-ring: #34c784;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-stale: var(--stale);
+  --color-down: var(--down);
+  --color-up: var(--up);
+  --color-danger: var(--danger);
+  --color-totem: var(--totem);
+  --color-totem-line: var(--totem-line);
+  --color-totem-ink: var(--totem-ink);
+  --color-totem-muted: var(--totem-muted);
+  --color-totem-digit: var(--totem-digit);
+  --color-totem-sel: var(--totem-sel);
+  --shadow-float: var(--float);
+  --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Terceira casa decimal: um pouco menor, mesma linha de base e mesmo peso.
+   Nao e sobrescrita (o "0" sobrescrito parecia o simbolo de grau) e fica
+   acima da altura das minusculas (abaixo disso o "0" parecia um "o"). */
+.price-last {
+  font-size: 0.86em;
+  margin-left: 0.02em;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Combustiveis rolam na horizontal no celular: a borda direita esmaece
+   para indicar que ha mais opcoes. */
+.fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+/* Icone do botao de tema: definido pelo atributo do <html> (vale antes da
+   hidratacao). Mostra o tema de destino. */
+[data-theme="dark"] .theme-icon-moon,
+:root:not([data-theme="dark"]) .theme-icon-sun {
+  display: none;
+}
+
+/* Painel inferior (celular): altura animada entre os tres estados. */
+.sheet {
+  transition: height 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.sheet[data-dragging="true"] {
+  transition: none;
+}
+
+/* ---------- Marcadores do mapa (elementos HTML do MapLibre) ----------
+   O botao e o elemento do marcador: o MapLibre o posiciona com
+   position:absolute (.maplibregl-marker). Estados distinguiveis sem cor:
+   recente = etiqueta com bomba; menor preco recente = ambar + seta;
+   desatualizado = tracejado + relogio; sem preco = menor, com "—";
+   selecionado = maior, verde, com anel. */
+.price-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pin-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px 0 3px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font: 700 15px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pin-ico {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.pin-tail {
+  width: 12px;
+  height: 7px;
+  margin-top: -1px;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.price-pin[data-best="true"] .pin-body {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.price-pin[data-best="true"] .pin-ico {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+.price-pin[data-best="true"] .pin-tail {
+  background: var(--accent);
+}
+.price-pin[data-stale="true"] .pin-body {
+  border: 1.5px dashed var(--stale);
+  color: var(--stale);
+}
+.price-pin[data-stale="true"] .pin-ico {
+  background: var(--surface-2);
+  color: var(--stale);
+}
+.price-pin[data-price="none"] .pin-body {
+  height: 26px;
+  padding: 0 7px 0 2px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.price-pin[data-price="none"] .pin-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.price-pin[data-highlight="true"] .pin-body {
+  box-shadow:
+    0 0 0 3px var(--primary),
+    var(--float);
+}
+.price-pin[data-selected="true"] .pin-body {
+  height: 40px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 18px;
+  box-shadow:
+    0 0 0 3px var(--surface),
+    var(--float);
+}
+.price-pin[data-selected="true"] .pin-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--primary-ink);
+  color: var(--primary);
+}
+.price-pin[data-selected="true"] .pin-tail {
+  width: 14px;
+  height: 8px;
+  margin-top: 2px;
+  background: var(--primary);
+}
+
+.user-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f6fe0;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.3);
+}
+
+/* Controles e atribuicao do mapa no tema (a atribuicao segue visivel). */
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+[data-theme="dark"] .maplibregl-ctrl-group,
+[data-theme="dark"] .maplibregl-ctrl-attrib {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+}
+[data-theme="dark"] .maplibregl-ctrl-icon,
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* No celular o mapa ocupa a tela atras do painel inferior e da navegacao:
+   atribuicao e zoom ficam acima do painel recolhido. */
+@media (max-width: 1023.98px) {
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-bottom-left {
+    bottom: calc(var(--sheet-peek) + var(--nav-h));
+  }
 }

@@ -25,7 +25,7 @@ import java.util.UUID;
  * stationId referencia o posto pelo seu id (UUID), em vez de conter a
  * instancia de {@link dev.eitanol.station.Station} diretamente. Isso evita
  * acoplar toda observacao de preco ao ciclo de vida completo de Station -
- * quando isso vier do banco (Etapa 2), nao precisaremos carregar o posto
+ * ao persistir, nao precisamos carregar o posto
  * inteiro so para registrar um preco.
  */
 public final class PriceObservation {
@@ -34,6 +34,7 @@ public final class PriceObservation {
     private final UUID stationId;
     private final FuelType fuelType;
     private final BigDecimal price;
+    private final PriceUnit unit;
     private final PriceSource source;
     private final Instant observedAt;
     private final Instant receivedAt;
@@ -44,6 +45,7 @@ public final class PriceObservation {
             UUID stationId,
             FuelType fuelType,
             BigDecimal price,
+            PriceUnit unit,
             PriceSource source,
             Instant observedAt,
             Instant receivedAt,
@@ -52,7 +54,12 @@ public final class PriceObservation {
         this.id = requireNonNull(id, "id não pode ser nulo");
         this.stationId = requireNonNull(stationId, "stationId não pode ser nulo");
         this.fuelType = requireNonNull(fuelType, "fuelType não pode ser nulo");
-        this.price = requirePositive(price);
+        this.price = requireValidPrice(price);
+        this.unit = requireNonNull(unit, "unit não pode ser nulo");
+        if (this.unit != this.fuelType.unit()) {
+            throw new IllegalArgumentException(
+                    "unit %s incompatível com %s (esperado %s)".formatted(unit, fuelType, fuelType.unit()));
+        }
         this.source = requireNonNull(source, "source não pode ser nulo");
         this.observedAt = requireNonNull(observedAt, "observedAt não pode ser nulo");
         this.receivedAt = requireNonNull(receivedAt, "receivedAt não pode ser nulo");
@@ -85,10 +92,16 @@ public final class PriceObservation {
         return value;
     }
 
-    private static BigDecimal requirePositive(BigDecimal price) {
+    // Precos de bomba no Brasil usam ate 3 casas decimais (ex.: R$ 5,899).
+    // Rejeitamos mais casas em vez de arredondar: arredondar silenciosamente
+    // alteraria o fato observado.
+    private static BigDecimal requireValidPrice(BigDecimal price) {
         requireNonNull(price, "price não pode ser nulo");
         if (price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("price deve ser maior que zero");
+        }
+        if (price.stripTrailingZeros().scale() > 3) {
+            throw new IllegalArgumentException("price deve ter no máximo 3 casas decimais");
         }
         return price;
     }
@@ -109,6 +122,10 @@ public final class PriceObservation {
         return price;
     }
 
+    public PriceUnit getUnit() {
+        return unit;
+    }
+
     public PriceSource getSource() {
         return source;
     }
@@ -127,7 +144,7 @@ public final class PriceObservation {
 
     @Override
     public String toString() {
-        return "PriceObservation{id=%s, stationId=%s, fuelType=%s, price=%s, source=%s, observedAt=%s, receivedAt=%s, confidence=%s}"
-                .formatted(id, stationId, fuelType, price, source, observedAt, receivedAt, confidence);
+        return "PriceObservation{id=%s, stationId=%s, fuelType=%s, price=%s, unit=%s, source=%s, observedAt=%s, receivedAt=%s, confidence=%s}"
+                .formatted(id, stationId, fuelType, price, unit, source, observedAt, receivedAt, confidence);
     }
 }
