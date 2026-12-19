@@ -1,5 +1,5 @@
 // Iconografia original dos prototipos. O mesmo desenho base e renderizado
-// em tres linguagens (uma por proposta): A = pictograma rodoviario, traco
+// em quatro linguagens (uma por proposta): A = pictograma rodoviario, traco
 // grosso e cantos vivos; B = traco medio e arredondado; C = traco fino e
 // tecnico. Icones sao decorativos (aria-hidden): o rotulo do controle
 // carrega o significado.
@@ -39,12 +39,14 @@ export const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
-export type IconStyle = "a" | "b" | "c";
+export type IconStyle = "a" | "b" | "c" | "d";
 
 const STYLE: Record<IconStyle, { strokeWidth: number; cap: "square" | "round" | "butt"; join: "miter" | "round" }> = {
   a: { strokeWidth: 2.4, cap: "square", join: "miter" },
   b: { strokeWidth: 1.8, cap: "round", join: "round" },
   c: { strokeWidth: 1.4, cap: "butt", join: "miter" },
+  // D: traco do B um pouco mais firme, terminais arredondados.
+  d: { strokeWidth: 2, cap: "round", join: "round" },
 };
 
 export function Icon(props: { name: IconName; variant: IconStyle; size?: number; className?: string; style?: CSSProperties }) {

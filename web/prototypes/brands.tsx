@@ -1,8 +1,8 @@
-// Identidades das tres propostas: simbolo, paletas (clara e escura), cores do
+// Identidades das propostas (A, B, C e a consolidada D): simbolo, paletas (clara e escura), cores do
 // mapa e justificativas. Fonte unica para os prototipos e a pagina comparativa.
 import type { CSSProperties } from "react";
 
-export type ProposalId = "a" | "b" | "c";
+export type ProposalId = "a" | "b" | "c" | "d";
 export type Theme = "light" | "dark";
 
 export interface MapPalette {
@@ -143,6 +143,66 @@ const C_LIGHT = {
   coral: "#BC3B2A",
   stale: "#8A5600",
   track: "#DCE1E6",
+};
+
+// ---------------------------------------------------------------------------
+// D - Smart Fuel Mobility (consolidada): interface da B, marca automotiva da
+// A refinada, linguagem analitica da C reservada a Etapa 03. Um verde de
+// marca, um ambar de destaque (so o menor preco e os digitos do totem).
+// Desatualizado e neutro (cinza + tracejado + relogio) para nao disputar o
+// ambar com o destaque.
+// ---------------------------------------------------------------------------
+const D_LIGHT = {
+  bg: "#F3F5F4",
+  surface: "#FFFFFF",
+  "surface-2": "#EEF1EF",
+  ink: "#121A17",
+  muted: "#56635E",
+  line: "#DDE3E0",
+  primary: "#0A7F4F",
+  "primary-ink": "#FFFFFF",
+  "primary-soft": "#E3F2EA",
+  accent: "#FFC233",
+  "accent-ink": "#1F1600",
+  "accent-soft": "#FFF4D1",
+  "accent-text": "#865800",
+  stale: "#66706B",
+  down: "#0A7F4F",
+  up: "#C2372B",
+  totem: "#131B1E",
+  "totem-line": "#131B1E",
+  "totem-ink": "#F1F4F2",
+  "totem-muted": "#9AA6A1",
+  "totem-digit": "#FFC233",
+  "totem-sel": "#34C784",
+  "marker-line": "rgb(18 26 23 / 0.10)",
+  shadow: "0 1px 2px rgb(18 26 23 / 0.06), 0 6px 20px rgb(18 26 23 / 0.10)",
+};
+const D_DARK = {
+  bg: "#0D1316",
+  surface: "#151D21",
+  "surface-2": "#1D272C",
+  ink: "#ECF1EF",
+  muted: "#97A5A0",
+  line: "#27333A",
+  primary: "#34C784",
+  "primary-ink": "#04210F",
+  "primary-soft": "#11372A",
+  accent: "#FFC233",
+  "accent-ink": "#1F1600",
+  "accent-soft": "#33290E",
+  "accent-text": "#FFCB52",
+  stale: "#A3AEA9",
+  down: "#34C784",
+  up: "#FF8A7A",
+  totem: "#090D0F",
+  "totem-line": "#2A363D",
+  "totem-ink": "#ECF1EF",
+  "totem-muted": "#8E9B96",
+  "totem-digit": "#FFC233",
+  "totem-sel": "#34C784",
+  "marker-line": "#34434B",
+  shadow: "0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.45)",
 };
 
 const swatchesOf = (vars: Record<string, string>, keys: [string, string][]) =>
@@ -296,6 +356,55 @@ export const BRANDS: Record<ProposalId, Brand> = {
       },
     },
   },
+  d: {
+    id: "d",
+    letter: "D",
+    name: "Smart Fuel Mobility",
+    concept: "Consolidada: a fluidez e o mapa em tela cheia da B, com a marca de abastecimento da A (bomba e totem de preços) e a leitura analítica da C reservada à Etapa 03.",
+    typeface: "Urbanist",
+    fontVar: "var(--font-urbanist)",
+    displayVar: "var(--font-urbanist)",
+    rationale: [
+      "O símbolo vem da A: bomba com visor e gota âmbar. Saíram a borda dupla de placa e os cantos vivos; o ladrilho verde tem cantos suaves, como um ícone de app atual.",
+      "Urbanist (da B) em tudo. Preços com três casas, o último dígito menor como no totem do posto, em algarismos de largura fixa para alinhar.",
+      "Uma cor de marca (verde) e uma de destaque (âmbar), usada só no menor preço recente e nos dígitos do totem. Verde e vermelho só quando o preço caiu ou subiu.",
+      "Desatualizado é cinza, tracejado e com relógio, para não confundir com o destaque. O tema escuro é grafite, com totem e marcadores contornados para não sumirem no mapa.",
+    ],
+    themes: {
+      light: {
+        vars: D_LIGHT,
+        swatches: swatchesOf(D_LIGHT, [["Verde", "primary"], ["Âmbar", "accent"], ["Texto", "ink"], ["Fundo", "bg"], ["Totem", "totem"], ["Desatualizado", "stale"]]),
+        map: {
+          land: "#EEF1EF",
+          water: "#B9D3DF",
+          park: "#D5E6D8",
+          building: "#E2E6E3",
+          roadMinor: "#FFFFFF",
+          roadMajor: "#FFFFFF",
+          motorway: "#F7E2A6",
+          casing: "#D6DCD8",
+          label: "#56635E",
+          halo: "#FFFFFF",
+        },
+      },
+      dark: {
+        vars: D_DARK,
+        swatches: swatchesOf(D_DARK, [["Verde", "primary"], ["Âmbar", "accent"], ["Texto", "ink"], ["Grafite", "bg"], ["Superfície", "surface"], ["Desatualizado", "stale"]]),
+        map: {
+          land: "#12191C",
+          water: "#0B2230",
+          park: "#13231B",
+          building: "#1A2327",
+          roadMinor: "#222D32",
+          roadMajor: "#2F3D44",
+          motorway: "#56471F",
+          casing: "#12191C",
+          label: "#8A9893",
+          halo: "#0D1316",
+        },
+      },
+    },
+  },
 };
 
 export function themeStyle(id: ProposalId, theme: Theme): CSSProperties {
@@ -346,6 +455,49 @@ export function SymbolC({ size = 40, title, light = false }: { size?: number; ti
   );
 }
 
+// D: bomba da A redesenhada. "tile" = ladrilho verde (icone de app, favicon,
+// avatar); sem tile = so a bomba, na cor do texto (uso monocromatico).
+// "compact" engrossa a mangueira e aumenta a gota para 16 px.
+export const D_GREEN = "#0A7F4F";
+export const D_AMBER = "#FFC233";
+
+export function SymbolD({
+  size = 40,
+  title,
+  tile = true,
+  compact = false,
+  color = D_GREEN,
+}: {
+  size?: number;
+  title?: string;
+  tile?: boolean;
+  compact?: boolean;
+  color?: string;
+}) {
+  const fg = tile ? "#FFFFFF" : "currentColor";
+  const hole = tile ? color : "var(--d-hole, #FFFFFF)";
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {tile && <rect width="64" height="64" rx="15" fill={color} />}
+      <path d="M17.5 50V19.5a5.5 5.5 0 0 1 5.5-5.5h11a5.5 5.5 0 0 1 5.5 5.5V50z" fill={fg} />
+      <rect x="14.5" y="47.5" width="28" height="5.5" rx="2.75" fill={fg} />
+      <rect x="22" y="19" width="13" height="8.5" rx="2" fill={hole} />
+      <path
+        d={compact ? "M39.5 26h3.5a3.5 3.5 0 0 1 3.5 3.5V40a3 3 0 0 0 6 0V24l-4.5-5" : "M39.5 26h3a3 3 0 0 1 3 3V41a2.75 2.75 0 0 0 5.5 0V24.5l-4-4.5"}
+        fill="none"
+        stroke={fg}
+        strokeWidth={compact ? 4.6 : 3.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={compact ? "M28.5 30c3.4 4 5.6 7 5.6 9.7a5.6 5.6 0 0 1-11.2 0c0-2.7 2.2-5.7 5.6-9.7z" : "M28.5 31.5c2.8 3.4 4.6 5.9 4.6 8.2a4.6 4.6 0 0 1-9.2 0c0-2.3 1.8-4.8 4.6-8.2z"}
+        fill={D_AMBER}
+      />
+    </svg>
+  );
+}
+
 /** Logotipo completo (simbolo + nome) no estilo de cada proposta. */
 export function Logo({ id, theme, size = 36 }: { id: ProposalId; theme: Theme; size?: number }) {
   if (id === "a") {
@@ -355,6 +507,16 @@ export function Logo({ id, theme, size = 36 }: { id: ProposalId; theme: Theme; s
         <span
           style={{ fontFamily: "var(--font-barlow-condensed)", fontSize: size * 0.82, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1 }}
         >
+          EiTanol
+        </span>
+      </span>
+    );
+  }
+  if (id === "d") {
+    return (
+      <span className="inline-flex items-center gap-2">
+        <SymbolD size={size} color={theme === "dark" ? "#0E8F5A" : D_GREEN} />
+        <span style={{ fontFamily: "var(--font-urbanist)", fontSize: size * 0.68, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1 }}>
           EiTanol
         </span>
       </span>
