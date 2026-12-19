@@ -1,6 +1,6 @@
 # Direção visual — Road Utility
 
-> **Direção rejeitada na Etapa 01.2.** Continua aplicada ao app até que uma das novas propostas ([`etapa-01-2-propostas.md`](etapa-01-2-propostas.md)) seja escolhida e implementada.
+> **Documento histórico.** Direção rejeitada na Etapa 01.2 e substituída pela identidade oficial [Smart Fuel Mobility](smart-fuel-mobility.md), aplicada ao app na consolidação da Etapa 01. Nada abaixo vale mais para a interface.
 
 Referência curta para qualquer tela do EiTanol. Inspiração: sinalização viária e painéis de preço de posto — alto contraste, informação plana, números grandes. A interface é uma ferramenta, não uma vitrine.
 

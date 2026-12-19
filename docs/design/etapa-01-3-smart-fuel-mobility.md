@@ -1,6 +1,14 @@
 # Etapa 01.3: Smart Fuel Mobility (proposta D)
 
-Direção visual consolidada a partir das propostas da [Etapa 01.2](etapa-01-2-propostas.md). Está **em avaliação**: existe só no ambiente de protótipos (`/prototipos`). A interface principal não foi alterada.
+Direção visual consolidada a partir das propostas da [Etapa 01.2](etapa-01-2-propostas.md). **Aprovada** e aplicada ao app na consolidação da Etapa 01: a referência viva é [smart-fuel-mobility.md](smart-fuel-mobility.md). Este documento registra o protótipo, e o ambiente `/prototipos` foi removido.
+
+Refinamentos feitos na aplicação definitiva:
+- **Terceira casa decimal:** fica na linha de base, com 86% do tamanho; sobrescrita, parecia o símbolo de grau.
+- **Marca no celular:** símbolo e nome dentro da barra de busca.
+- **Combustíveis:** os seis ficam visíveis no desktop.
+- **Navegação inferior:** só Mapa e Lista ("Meu carro" saiu).
+- **Fonte e atualização dos preços:** aparecem na lista e no totem.
+- **Leitura da área:** não foi para o app (Etapa 03).
 
 | De onde veio | O que entrou na D |
 |---|---|
@@ -16,8 +24,7 @@ O que ficou de fora da A: tipografia condensada, borda dupla de placa, cantos vi
 - **Variações**:
   - horizontal no tema claro e no escuro;
   - monocromática (só a bomba, na cor do texto) sobre branco e sobre o verde;
-  - favicon: [`web/public/prototipos/d-favicon.svg`](../../web/public/prototipos/d-favicon.svg), usado só nas páginas de protótipo;
-  - ícone de app sangrado, porque o sistema aplica a máscara: [`d-app-icon.svg`](../../web/public/prototipos/d-app-icon.svg);
+  - favicon e ícone de app: hoje gerados a partir de `web/lib/brand/symbol.ts` (ver [smart-fuel-mobility.md](smart-fuel-mobility.md#marca));
   - avatar.
 - **Nome**: "EiTanol" em Urbanist 800, com espaçamento levemente fechado.
 

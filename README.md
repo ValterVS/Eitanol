@@ -4,14 +4,15 @@
 
 Plataforma brasileira de inteligência para abastecimento: ajuda o motorista a decidir onde abastecer considerando preço, distância e, nas próximas etapas, consumo do veículo e confiabilidade de cada informação.
 
-![Desktop](docs/design/screenshots/1366x768-list.jpg)
+![Desktop, tema claro](docs/design/screenshots/1366x768-light-details.jpg)
 
 ## Status atual
 
-**Etapa 01 — Retomada e núcleo funcional web** (implementada, aguardando validação). O que existe hoje:
+**Etapa 01 — Retomada e núcleo funcional web** (consolidada; aguardando aprovação para a Etapa 02). O que existe hoje:
 
 - API (`/api/v1`) para buscar postos próximos (PostGIS), filtrar por combustível e raio, ordenar por distância ou menor preço, consultar detalhes e histórico de preços. Contrato em [`docs/api.md`](docs/api.md).
 - Interface web mobile-first e desktop: mapa (MapLibre), lista e detalhes sincronizados, localização pelo navegador e seleção manual de área.
+- Identidade visual oficial **Smart Fuel Mobility**, com temas claro e escuro (segue o sistema, alternância manual salva no navegador), favicon e ícones. A PWA ainda não está implementada (Etapa 05).
 - **Somente dados de demonstração** (fictícios, identificados na API e na interface). A importação de dados reais (ANP) é a Etapa 02.
 
 Detalhes e pendências em [`progress.md`](progress.md).
@@ -72,6 +73,7 @@ npm test                          # Vitest
 npm run build
 npx playwright install chromium   # primeira vez
 npm run test:e2e                  # Playwright (desktop e mobile)
+node scripts/screenshots.mjs      # capturas reais nos dois temas (app em :3000 + backend demo)
 ```
 
 ## Produção: requisitos já conhecidos
@@ -89,5 +91,5 @@ npm run test:e2e                  # Playwright (desktop e mobile)
 - [`CLAUDE.md`](CLAUDE.md) — instruções para agentes de IA.
 - [`progress.md`](progress.md) — diário técnico.
 - [`docs/architecture.md`](docs/architecture.md), [`docs/domain.md`](docs/domain.md), [`docs/api.md`](docs/api.md).
-- [`docs/design/road-utility.md`](docs/design/road-utility.md) — direção visual; capturas em [`docs/design/screenshots/`](docs/design/screenshots/).
+- [`docs/design/smart-fuel-mobility.md`](docs/design/smart-fuel-mobility.md) — identidade visual oficial; capturas do app em [`docs/design/screenshots/`](docs/design/screenshots/); propostas avaliadas em [`docs/design/prototypes/`](docs/design/prototypes/).
 - [`docs/decisions/`](docs/decisions/) — ADRs.

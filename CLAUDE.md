@@ -45,7 +45,7 @@ Decisões arquiteturais completas em [`docs/decisions/`](docs/decisions/).
 - TypeScript estrito.
 - Sem estado global sem necessidade real.
 - Comunicação com a API isolada em `web/lib/api/` (não espalhada pelos componentes).
-- Seguir a direção visual em [`docs/design/road-utility.md`](docs/design/road-utility.md).
+- Seguir a identidade visual em [`docs/design/smart-fuel-mobility.md`](docs/design/smart-fuel-mobility.md) (tokens por tema em `web/app/globals.css`; temas claro e escuro sempre com a mesma qualidade; preços com três casas, sem arredondar).
 - Geolocalização só por ação do usuário; não repetir pedido após recusa; não armazenar posição.
 - Mapa: não usar os tiles do openstreetmap.org nem APIs pagas; manter atribuições visíveis.
 
@@ -82,7 +82,8 @@ npm install
 npm run dev
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:e2e      # Playwright (npx playwright install chromium na 1a vez)
-node scripts/screenshots.mjs   # capturas da revisao visual (app + backend demo rodando)
+node scripts/screenshots.mjs   # capturas da revisao visual, 2 temas (app + backend demo rodando)
+node scripts/generate-brand-assets.mjs   # regenera favicon, icones e logotipos (so se o simbolo mudar)
 ```
 
 Health check do backend: `GET http://localhost:8080/api/v1/health`.
@@ -101,4 +102,4 @@ Health check do backend: `GET http://localhost:8080/api/v1/health`.
 
 ## Estado geral do projeto
 
-Roadmap atual: 01 núcleo web · 02 dados reais · 03 inteligência · 04 comunidade · 05 lançamento/PWA ([`docs/roadmap.md`](docs/roadmap.md)). Etapa 01 implementada, aguardando validação do responsável — não iniciar a Etapa 02 sem aprovação. Estado detalhado em [`progress.md`](progress.md).
+Roadmap atual: 01 núcleo web · 02 dados reais · 03 inteligência · 04 comunidade · 05 lançamento/PWA ([`docs/roadmap.md`](docs/roadmap.md)). Etapa 01 consolidada com a identidade visual oficial (Smart Fuel Mobility) — não iniciar a Etapa 02 sem aprovação. Estado detalhado em [`progress.md`](progress.md).

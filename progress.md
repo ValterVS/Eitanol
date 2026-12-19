@@ -6,7 +6,71 @@
 
 O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)); as antigas etapas 0–7 foram consolidadas na Etapa 01.
 
-## Etapa 01.3 — Smart Fuel Mobility (proposta D, aguardando aprovação)
+## Consolidação final da Etapa 01: identidade oficial aplicada (aguardando aprovação para a Etapa 02)
+
+A proposta D foi aprovada e aplicada à interface principal, e a fase de protótipos foi encerrada. A referência é [`docs/design/smart-fuel-mobility.md`](docs/design/smart-fuel-mobility.md).
+
+**Backend:** sem alterações. API, contratos e regras continuam os mesmos.
+
+**Funcionalidades preservadas:**
+- busca de postos, seis combustíveis e cinco raios (2 a 50 km), ordenação por distância ou preço;
+- localização real e área manual;
+- detalhes e histórico de preços;
+- sincronia entre mapa e lista;
+- estados de carregamento, erro, vazio e mapa indisponível;
+- preço recente, desatualizado ou ausente;
+- aviso permanente de dados fictícios.
+
+**Refinamentos:**
+- **Marca no celular:** dentro da barra de busca.
+- **Terceira casa decimal:** na linha de base, com 86% do tamanho; não parece mais o símbolo de grau.
+- **Combustíveis:** os seis acessíveis (rolagem no celular, todos visíveis no desktop).
+- **Navegação inferior:** só Mapa e Lista, sem esconder conteúdo (teste e2e).
+- **Lista:** "em linha reta" em cada distância, fonte e idade do preço, destaque do menor preço recente.
+- **Detalhes:** totem de preços (troca de combustível) e histórico com variação; no desktop ficam num painel próprio e a lista continua visível.
+
+**Tema:**
+- segue o sistema e tem alternância manual salva no navegador;
+- sem flash (script inline no `<head>`) e sem divergência de hidratação;
+- o mapa é recolorido por tema;
+- `theme-color` acompanha o tema escolhido.
+
+**Marca:**
+- logotipo horizontal, símbolo e variações;
+- favicon (SVG e ICO) e `apple-icon`;
+- ícones 192, 512, maskable e 1024 para a PWA e as lojas (uso futuro), imagem Open Graph e metadados;
+- tudo gerado por `web/scripts/generate-brand-assets.mjs` a partir de `web/lib/brand/symbol.ts`.
+
+A PWA **não** foi implementada (sem manifesto nem service worker).
+
+**Fora do app:** "Leitura da área", indicadores de economia, ranking e comparação etanol/gasolina ficam para a Etapa 03. A referência visual está nas capturas da D e na seção própria do documento de design.
+
+**Limpeza:**
+- removidos `/prototipos`, `web/prototypes/`, os ícones de protótipo, os scripts e os testes de protótipo;
+- um único sistema de tokens em `globals.css`;
+- nenhuma dependência nova;
+- documentos e capturas das propostas mantidos em `docs/design/`.
+
+**Validação:**
+- **Unitários e estáticos:** Vitest 18 passaram; lint, typecheck e build sem erros.
+- **Playwright:** 42 passaram e 4 foram pulados (os testes só de mobile no projeto desktop e vice-versa). Repetido três vezes sem nenhuma falha intermitente.
+- **Testes e2e novos:** combustíveis, raios, totem, navegação inferior, menor preço, tema (sistema, persistência, sem flash), metadados e ícones.
+- **App real** (backend demo + PostGIS): 37 capturas em [`docs/design/screenshots/`](docs/design/screenshots/), cobrindo:
+  - seis tamanhos de tela no tema claro, mais 390 e 1366 px no escuro;
+  - lista, detalhes e lista inteira;
+  - localização concedida e recusada;
+  - sem resultados;
+  - mapa indisponível;
+  - persistência do tema.
+
+  Nenhuma tela teve rolagem horizontal ou erro de hidratação.
+
+Limitações conhecidas:
+- Os tiles do OpenFreeMap são recoloridos em tempo de execução. Se o estilo mudar, alguma camada pode sair da paleta. O pior caso é um detalhe com a cor original, sem perda de função.
+- O tema escolhido vale por navegador, não por conta (não há contas ainda).
+- O menor preço recente só é destacado quando há pelo menos dois preços recentes na busca.
+
+## Etapa 01.3 — Smart Fuel Mobility (proposta D, aprovada e aplicada na consolidação)
 
 Direção consolidada aprovada para prototipação: interface da B, marca automotiva da A refinada, linguagem analítica da C só como demonstração. Detalhes em [`docs/design/etapa-01-3-smart-fuel-mobility.md`](docs/design/etapa-01-3-smart-fuel-mobility.md).
 
@@ -15,7 +79,7 @@ Direção consolidada aprovada para prototipação: interface da B, marca automo
 - Preços sempre com três casas, sem arredondar (o último dígito menor, como no totem).
 - 20 capturas reais em [`docs/design/prototypes/d/`](docs/design/prototypes/d/) (360, 390, 430, 1280 e 1440 px).
 - Testes: Playwright 47 passaram (8 novos da D), 3 pulados; Vitest 17; lint, typecheck e build. Backend não alterado.
-- **Aguardando a aprovação visual definitiva.** A interface principal continua com o Road Utility.
+- Aprovada; aplicada ao app na consolidação final (seção acima).
 
 ## Etapa 01.2 — reformulação da identidade visual (concluída: direção consolidada na 01.3)
 

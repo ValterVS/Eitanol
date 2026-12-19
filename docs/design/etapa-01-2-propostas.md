@@ -6,7 +6,9 @@ A direção "Road Utility" foi rejeitada: funcional, mas textual, sem personalid
 
 Com o app rodando (`npm run build && npm start` em `web/`; o backend não é necessário):
 
-- **Página comparativa:** `http://localhost:3000/prototipos`. Abas "Lado a lado", uma por proposta, e "Marcas e cores"; controles de tema (claro/escuro), dispositivo (celular/computador) e cena (lista/detalhes).
+> O ambiente de protótipos (`/prototipos`) foi removido do app na consolidação da Etapa 01. As capturas abaixo continuam como registro. A direção escolhida é a [Smart Fuel Mobility](smart-fuel-mobility.md).
+
+- **Página comparativa (removida):** `http://localhost:3000/prototipos`. Abas "Lado a lado", uma por proposta, e "Marcas e cores"; controles de tema (claro/escuro), dispositivo (celular/computador) e cena (lista/detalhes).
 - **Um protótipo em tela cheia:** `http://localhost:3000/prototipos/ver?p=a|b|c&t=light|dark&s=list|details`.
 - **Capturas reais** (mapa e tiles reais): [`docs/design/prototypes/`](prototypes/), nomeadas `{proposta}-{mobile|desktop}-{light|dark}-{list|details}.jpg`, além de `comparativo-lado-a-lado.jpg` e `marcas-e-cores.jpg`. Para regenerar: `node scripts/prototype-screenshots.mjs`.
 
