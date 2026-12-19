@@ -1,11 +1,11 @@
 "use client";
 
-// Pagina comparativa das propostas. Visual neutro de proposito: e uma
+// Pagina comparativa das propostas (A, B, C e a consolidada D). Visual neutro de proposito: e uma
 // ferramenta de avaliacao, nao uma quarta proposta.
 import { useCallback, useRef, useState } from "react";
-import { BRANDS, Logo, SymbolA, SymbolB, SymbolC, type ProposalId, type Theme } from "./brands";
+import { BRANDS, D_GREEN, Logo, SymbolA, SymbolB, SymbolC, SymbolD, type ProposalId, type Theme } from "./brands";
 import { Icon, type IconName } from "./icons";
-import type { Scene } from "./useProto";
+import type { SceneD as Scene } from "./ProposalD";
 
 type Mode = "compare" | ProposalId | "brands";
 type Device = "mobile" | "desktop";
@@ -40,7 +40,7 @@ function Frame({ proposal, theme, scene, device, maxWidth }: { proposal: Proposa
         <iframe
           key={src + device}
           src={src}
-          title={`Proposta ${BRANDS[proposal].letter}, ${theme === "dark" ? "tema escuro" : "tema claro"}, ${scene === "details" ? "detalhes do posto" : "lista de postos"}`}
+          title={`Proposta ${BRANDS[proposal].letter}, ${theme === "dark" ? "tema escuro" : "tema claro"}, ${scene === "details" ? "detalhes do posto" : scene === "empty" ? "sem resultados" : "lista de postos"}`}
           width={w}
           height={h}
           style={{ transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }}
@@ -117,6 +117,7 @@ function BrandPanel({ id, theme }: { id: ProposalId; theme: Theme }) {
           ))}
         </div>
       </section>
+      {id === "d" && <LogoVariantsD />}
       <section>
         <h3 className="mb-2 text-[14px] font-semibold text-neutral-900">Por que assim</h3>
         <ul className="list-disc space-y-1.5 pl-5 text-[14px] text-neutral-700">
@@ -129,7 +130,62 @@ function BrandPanel({ id, theme }: { id: ProposalId; theme: Theme }) {
   );
 }
 
+/** Variacoes da marca D: horizontal (claro/escuro), monocromatica, favicon, app e avatar. */
+function LogoVariantsD() {
+  const light = BRANDS.d.themes.light.vars;
+  const dark = BRANDS.d.themes.dark.vars;
+  return (
+    <section>
+      <h3 className="mb-2 text-[14px] font-semibold text-neutral-900">Logotipo e variações</h3>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="grid h-24 place-items-center rounded-lg ring-1 ring-black/10" style={{ background: light.surface, color: light.ink }}>
+          <Logo id="d" theme="light" size={36} />
+        </div>
+        <div className="grid h-24 place-items-center rounded-lg" style={{ background: dark.bg, color: dark.ink }}>
+          <Logo id="d" theme="dark" size={36} />
+        </div>
+        <div className="grid h-24 place-items-center rounded-lg ring-1 ring-black/10" style={{ background: "#FFFFFF", color: light.ink }}>
+          <span className="inline-flex items-center gap-2" style={{ ["--d-hole" as string]: "#FFFFFF" }}>
+            <SymbolD size={36} tile={false} />
+            <span style={{ fontFamily: "var(--font-urbanist)", fontSize: 24, fontWeight: 800, letterSpacing: "-0.025em" }}>EiTanol</span>
+          </span>
+        </div>
+        <div className="grid h-24 place-items-center rounded-lg" style={{ background: D_GREEN, color: "#FFFFFF" }}>
+          <span className="inline-flex items-center gap-2" style={{ ["--d-hole" as string]: D_GREEN }}>
+            <SymbolD size={36} tile={false} />
+            <span style={{ fontFamily: "var(--font-urbanist)", fontSize: 24, fontWeight: 800, letterSpacing: "-0.025em" }}>EiTanol</span>
+          </span>
+        </div>
+      </div>
+      <p className="mt-1.5 text-[12px] text-neutral-500">Horizontal no claro e no escuro; monocromática sobre branco e sobre o verde da marca.</p>
+      <div className="mt-3 flex items-end gap-4">
+        {[16, 32].map((px) => (
+          <figure key={px} className="text-center text-[11px] text-neutral-500">
+            <span className="grid h-10 w-10 place-items-center rounded bg-neutral-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/prototipos/d-favicon.svg" width={px} height={px} alt="" />
+            </span>
+            Favicon {px}
+          </figure>
+        ))}
+        <figure className="text-center text-[11px] text-neutral-500">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/prototipos/d-app-icon.svg" width={80} height={80} alt="" className="rounded-[22px]" />
+          App
+        </figure>
+        <figure className="text-center text-[11px] text-neutral-500">
+          <span className="grid h-20 w-20 place-items-center overflow-hidden rounded-full" style={{ background: D_GREEN }}>
+            <SymbolD size={64} />
+          </span>
+          Avatar
+        </figure>
+      </div>
+    </section>
+  );
+}
+
 function SymbolFor({ id, size, dark }: { id: ProposalId; size: number; dark: boolean }) {
+  if (id === "d") return <SymbolD size={size} compact={size <= 20} color={dark ? "#0E8F5A" : D_GREEN} />;
   if (id === "a") return <SymbolA size={size} />;
   if (id === "b") return <SymbolB size={size} color={dark ? "#3CD59A" : "#0C9A63"} />;
   return <SymbolC size={size} light={!dark} />;
@@ -137,8 +193,8 @@ function SymbolFor({ id, size, dark }: { id: ProposalId; size: number; dark: boo
 
 function BrandsSheet() {
   return (
-    <div className="grid gap-6 xl:grid-cols-3">
-      {(["a", "b", "c"] as ProposalId[]).map((id) => {
+    <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-4">
+      {(["d", "a", "b", "c"] as ProposalId[]).map((id) => {
         const brand = BRANDS[id];
         const light = brand.themes.light.vars;
         const dark = brand.themes.dark.vars;
@@ -173,9 +229,9 @@ function BrandsSheet() {
                 <figure className="text-center text-[11px] text-neutral-500">
                   <span
                     className="grid h-20 w-20 place-items-center overflow-hidden rounded-[22px]"
-                    style={{ background: id === "a" ? "#00663A" : id === "b" ? dark.bg : dark.surface }}
+                    style={{ background: id === "a" ? "#00663A" : id === "d" ? D_GREEN : id === "b" ? dark.bg : dark.surface }}
                   >
-                    <SymbolFor id={id} size={id === "a" ? 80 : 60} dark />
+                    <SymbolFor id={id} size={id === "a" || id === "d" ? 80 : 60} dark />
                   </span>
                   App
                 </figure>
@@ -199,26 +255,29 @@ function BrandsSheet() {
 }
 
 export function Comparator() {
-  const [mode, setMode] = useState<Mode>("compare");
+  const [mode, setMode] = useState<Mode>("d");
   const [theme, setTheme] = useState<Theme>("light");
   const [device, setDevice] = useState<Device>("mobile");
   const [scene, setScene] = useState<Scene>("list");
   const [stageRef, stageWidth] = useWidth();
 
   const frameWidth =
-    mode === "compare" ? (device === "mobile" ? Math.min(390, (stageWidth - 48) / 3) : stageWidth) : device === "mobile" ? 390 : stageWidth;
+    mode === "compare" ? (device === "mobile" ? Math.min(390, (stageWidth - 72) / 4) : stageWidth) : device === "mobile" ? 390 : stageWidth;
 
   return (
     <div className="min-h-dvh bg-neutral-100 text-neutral-900" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
       <header className="sticky top-0 z-10 border-b border-black/10 bg-white/95">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3">
           <div>
-            <h1 className="text-[17px] font-bold">EiTanol: propostas de identidade visual</h1>
-            <p className="text-[13px] text-neutral-600">Protótipos com postos e preços fictícios. Nenhuma proposta foi aplicada ao app.</p>
+            <h1 className="text-[17px] font-bold">EiTanol: identidade visual</h1>
+            <p className="text-[13px] text-neutral-600">
+              D é a direção consolidada, em avaliação. Protótipos com postos e preços fictícios; nada foi aplicado ao app.
+            </p>
           </div>
           <nav aria-label="Propostas" className="flex flex-wrap gap-1">
             {(
               [
+                ["d", "D. Smart Fuel Mobility"],
                 ["compare", "Lado a lado"],
                 ["a", "A. Automotive Utility"],
                 ["b", "B. Smart Mobility"],
@@ -241,7 +300,23 @@ export function Comparator() {
             <div className="flex flex-wrap gap-2">
               <Segmented label="Tema" value={theme} onChange={setTheme} options={[["light", "Claro"], ["dark", "Escuro"]]} />
               <Segmented label="Dispositivo" value={device} onChange={setDevice} options={[["mobile", "Celular"], ["desktop", "Computador"]]} />
-              <Segmented label="Cena" value={scene} onChange={setScene} options={[["list", "Lista"], ["details", "Detalhes"]]} />
+              <Segmented
+                label="Cena"
+                value={scene}
+                onChange={setScene}
+                options={
+                  mode === "d"
+                    ? [
+                        ["list", "Lista"],
+                        ["details", "Detalhes"],
+                        ["empty", "Sem resultados"],
+                      ]
+                    : [
+                        ["list", "Lista"],
+                        ["details", "Detalhes"],
+                      ]
+                }
+              />
             </div>
           )}
         </div>
@@ -252,7 +327,7 @@ export function Comparator() {
           <BrandsSheet />
         ) : mode === "compare" ? (
           <div ref={stageRef} className={device === "mobile" ? "flex justify-between gap-6" : "space-y-8"}>
-            {(["a", "b", "c"] as ProposalId[]).map((id) => (
+            {(["d", "a", "b", "c"] as ProposalId[]).map((id) => (
               <section key={id} aria-label={`Proposta ${BRANDS[id].letter}`}>
                 <h2 className="mb-2 flex items-center justify-between text-[15px] font-semibold">
                   {BRANDS[id].letter}. {BRANDS[id].name}
