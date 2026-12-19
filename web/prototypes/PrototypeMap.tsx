@@ -47,7 +47,7 @@ function applyPalette(map: MapLibreMap, p: MapPalette) {
       else if (/major|primary|secondary/.test(id))
         set(id, "line-color", p.roadMajor);
       else if (
-        /highway|road|street|minor|service|path|track|bridge|tunnel|rail/.test(
+        /highway|road|street|minor|service|path|track|bridge|tunnel|rail|aeroway|runway|taxiway/.test(
           id,
         )
       )
@@ -66,8 +66,11 @@ export function PrototypeMap(props: {
   palette: MapPalette;
   /** Espaco ocupado por paineis sobre o mapa, para enquadrar os postos. */
   padding: { top: number; bottom: number; left: number; right: number };
-  marker: (station: ProtoStation, selected: boolean) => MarkerContent;
+  /** null esconde o posto (ex.: fora do raio escolhido). */
+  marker: (station: ProtoStation, selected: boolean) => MarkerContent | null;
   onSelect: (id: string) => void;
+  /** Chamado quando a pessoa arrasta ou aproxima o mapa. */
+  onUserMove?: () => void;
   /** Ajusta a posicao dos controles de zoom/atribuicao. */
   controlsOffset?: { bottom?: number; right?: number };
 }) {
@@ -107,6 +110,10 @@ export function PrototypeMap(props: {
       );
       mapRef.current = map;
       map.on("style.load", () => applyPalette(map, propsRef.current.palette));
+      // So movimentos da pessoa (originalEvent); easeTo/fitBounds nao contam.
+      map.on("moveend", (event) => {
+        if ((event as { originalEvent?: unknown }).originalEvent) propsRef.current.onUserMove?.();
+      });
       map.on("load", () => {
         const { stations, padding } = propsRef.current;
         const bounds = new lib.LngLatBounds();
@@ -144,6 +151,8 @@ export function PrototypeMap(props: {
       const entry = markersRef.current.get(station.id);
       if (!entry) continue;
       const content = marker(station, station.id === selectedId);
+      entry.el.hidden = !content;
+      if (!content) continue;
       entry.el.className = `${entry.base} ${content.className}`;
       entry.el.innerHTML = content.html;
       entry.el.setAttribute("aria-label", content.label);

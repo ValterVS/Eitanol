@@ -27,11 +27,29 @@
 .proto-map .maplibregl-ctrl-attrib {
   font-size: 11px;
 }
+/* D, tema escuro: controles e atribuicao do mapa no grafite (atribuicao segue visivel). */
+.proto-root[data-theme="dark"] .maplibregl-ctrl-group,
+.proto-root[data-theme="dark"] .maplibregl-ctrl-attrib {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 0 0 1px var(--marker-line);
+}
+.proto-root[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+.proto-root[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+}
+.proto-root[data-theme="dark"] .maplibregl-ctrl-icon,
+.proto-root[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
 
 /* Marcadores: o MapLibre posiciona o elemento (position:absolute). */
 .am,
 .bm,
-.cm {
+.cm,
+.dm {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -254,6 +272,106 @@
 .cm--sel .cm-stem,
 .cm--sel .cm-foot {
   background: var(--amber);
+}
+
+/* ---------- D: etiqueta com bomba e preco de totem ---------- */
+/* Terceira casa decimal menor, como nos totens (nunca arredondada). */
+.d-last {
+  font-size: 0.6em;
+  vertical-align: 0.55em;
+  margin-left: 0.04em;
+  line-height: 0;
+}
+.dm[hidden] {
+  display: none;
+}
+.dm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px 0 3px;
+  border: 1px solid var(--marker-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: 700 15px/1 var(--font-urbanist);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dm-ico {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.dm-tail {
+  width: 12px;
+  height: 7px;
+  margin-top: -1px;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.dm--best .dm-pill {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.dm--best .dm-ico {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+.dm--best .dm-tail {
+  background: var(--accent);
+}
+.dm--stale .dm-pill {
+  border: 1.5px dashed var(--stale);
+  color: var(--stale);
+}
+.dm--stale .dm-ico {
+  background: var(--surface-2);
+  color: var(--stale);
+}
+.dm--none .dm-pill {
+  height: 26px;
+  padding: 0 2px;
+  border-radius: 8px;
+}
+.dm--none .dm-ico {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.dm--sel .dm-pill {
+  height: 40px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 18px;
+  box-shadow:
+    0 0 0 3px var(--surface),
+    var(--shadow);
+}
+.dm--sel .dm-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--primary-ink);
+  color: var(--primary);
+}
+.dm--sel .dm-tail {
+  width: 14px;
+  height: 8px;
+  margin-top: 2px;
+  background: var(--primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
