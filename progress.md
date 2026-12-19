@@ -2,11 +2,22 @@
 
 ## Estado atual
 
-**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), aprovada com ressalvas e publicada no PR #1 (rascunho). Ajustes da revisão visual aplicados; identidade visual em reformulação (Etapa 01.2). Não iniciar a Etapa 02 antes disso.
+**Etapa 01 — Retomada e núcleo funcional web**: implementada na branch `feat/web-relaunch` (18/12/2026), aprovada com ressalvas e publicada no PR #1 (rascunho). Ajustes da revisão visual aplicados. Identidade visual: das propostas da Etapa 01.2 saiu a direção consolidada **Smart Fuel Mobility** (Etapa 01.3, proposta D), prototipada e aguardando aprovação visual definitiva. Não iniciar a Etapa 02 antes disso.
 
 O roadmap foi reorganizado em 5 etapas (ver [`docs/roadmap.md`](docs/roadmap.md)); as antigas etapas 0–7 foram consolidadas na Etapa 01.
 
-## Etapa 01.2 — reformulação da identidade visual (em avaliação)
+## Etapa 01.3 — Smart Fuel Mobility (proposta D, aguardando aprovação)
+
+Direção consolidada aprovada para prototipação: interface da B, marca automotiva da A refinada, linguagem analítica da C só como demonstração. Detalhes em [`docs/design/etapa-01-3-smart-fuel-mobility.md`](docs/design/etapa-01-3-smart-fuel-mobility.md).
+
+- Proposta D em `/prototipos` (agora a aba inicial) e `/prototipos/ver?p=d`, com cenas lista, detalhes e sem resultados; logotipo e variações, favicon e ícone de app (`web/public/prototipos/`).
+- Tema claro e escuro: segue o sistema operacional, alternância manual, escolha salva no navegador; mapa, marcadores e controles do mapa próprios para cada tema.
+- Preços sempre com três casas, sem arredondar (o último dígito menor, como no totem).
+- 20 capturas reais em [`docs/design/prototypes/d/`](docs/design/prototypes/d/) (360, 390, 430, 1280 e 1440 px).
+- Testes: Playwright 47 passaram (8 novos da D), 3 pulados; Vitest 17; lint, typecheck e build. Backend não alterado.
+- **Aguardando a aprovação visual definitiva.** A interface principal continua com o Road Utility.
+
+## Etapa 01.2 — reformulação da identidade visual (concluída: direção consolidada na 01.3)
 
 A direção "Road Utility" foi rejeitada pelo responsável (textual, sem personalidade, sem ligação com combustíveis). Três propostas foram prototipadas em um ambiente separado, sem alterar o app nem o backend:
 
